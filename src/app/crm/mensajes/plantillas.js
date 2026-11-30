@@ -33,9 +33,9 @@ export const PLANTILLAS = [
     nombre: "recordatorio_cita",
     titulo: "Recordatorio de cita",
     texto:
-      "Hola {{1}}, le recordamos su cita en el consultorio del Dr. Felipe de Jesús Ramos Sotelo el {{2}} a las {{3}}. Si necesita cambiarla, toque un botón o responda este mensaje.",
+      "Hola {{1}}, le recordamos su cita de *mañana* con el Dr. Felipe Ramos.\n\nDía: *{{2}}*\nHora: *{{3}}*\nLugar: Prol. Gómez Palacio 501 Pte., Zona Centro\n\n¿Nos confirma su asistencia? Toque un botón o responda este mensaje.",
     textoV2:
-      "Hola {{1}}, le recordamos su cita en el consultorio del Dr. Felipe de Jesús Ramos Sotelo el *{{2}}* a las *{{3}}*. Si necesita cambiarla, toque un botón o responda este mensaje.",
+      "Hola {{1}}, le recordamos su cita de *mañana* con el Dr. Felipe Ramos.\n\nDía: *{{2}}*\nHora: *{{3}}*\nLugar: Prol. Gómez Palacio 501 Pte., Zona Centro\n\n¿Nos confirma su asistencia? Toque un botón o responda este mensaje.",
     campos: ["Nombre del paciente", "Día (ej. jueves 23 de octubre)", "Hora (ej. 10:30)"],
     // Respuestas rápidas, en este orden, idénticas en WhatsApp Manager
     botones: ["Confirmo mi cita", "Cambiar mi cita", "Cancelar mi cita"],
@@ -84,9 +84,9 @@ export const PLANTILLAS_SISTEMA = [
     nombre: "cita_agendada",
     titulo: "Confirmación al agendar (la Dra. Gaby en la agenda)",
     texto:
-      "Hola {{1}}, su cita en el consultorio del Dr. Felipe de Jesús Ramos Sotelo quedó el {{2}} a las {{3}}. Le esperamos en Prol. Gómez Palacio 501 Pte., Zona Centro. Si necesita cambiarla, toque un botón.",
+      "Hola {{1}}, ¡su cita quedó agendada! ✅\n\nDía: *{{2}}*\nHora: *{{3}}*\nLugar: Prol. Gómez Palacio 501 Pte., Zona Centro\n\nLe atiende el Dr. Felipe Ramos. Si necesita cambiarla, toque un botón.",
     textoV2:
-      "Hola {{1}}, su cita en el consultorio del Dr. Felipe de Jesús Ramos Sotelo quedó el *{{2}}* a las *{{3}}*. Le esperamos en Prol. Gómez Palacio 501 Pte., Zona Centro. Si necesita cambiarla, toque un botón.",
+      "Hola {{1}}, ¡su cita quedó agendada! ✅\n\nDía: *{{2}}*\nHora: *{{3}}*\nLugar: Prol. Gómez Palacio 501 Pte., Zona Centro\n\nLe atiende el Dr. Felipe Ramos. Si necesita cambiarla, toque un botón.",
     campos: ["Nombre del paciente", "Día", "Hora"],
     botones: ["Confirmo mi cita", "Cambiar mi cita", "Cancelar mi cita"],
   },
