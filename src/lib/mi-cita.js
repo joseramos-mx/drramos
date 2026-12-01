@@ -172,15 +172,24 @@ const anotar = (notas, texto) => [notas, texto].filter(Boolean).join(" · ").sli
 export const yaRespondio = (admin, pacienteId) =>
   admin.from("citas").update({ aviso_bloqueo_en: null }).in("paciente_id", [].concat(pacienteId)).not("aviso_bloqueo_en", "is", null);
 
-/** Botones para una cita (los manda también el asistente cuando el paciente pregunta por su cita). */
-export async function enviarMenuCita(admin, telefono, paciente, cita) {
-  const texto = `Su cita es el ${cuando(cita.inicio)}. ¿Qué desea hacer?`;
+/** Primer nombre del paciente para saludar ("" si sólo tenemos el nombre automático "WhatsApp …"). */
+const primerNombre = (p) => (p?.nombre && !/^WhatsApp /.test(p.nombre) ? p.nombre.trim().split(/\s+/)[0] : "");
+
+/**
+ * Botones para una cita (los manda también el asistente cuando el paciente pregunta por su cita
+ * o escribe "Hola" teniendo cita próxima). Confirmo · Cambiar · Cancelar; "Hablar con alguien"
+ * va en los menús siguientes y el paciente siempre puede escribir.
+ */
+export async function enviarMenuCita(admin, telefono, paciente, cita, { saludar = true } = {}) {
+  const nombre = primerNombre(paciente);
+  const saludo = saludar ? `Hola${nombre ? ` ${nombre}` : ""}, s` : "S";
+  const texto = `${saludo}u cita es el ${cuando(cita.inicio)}. ¿Qué desea hacer?`;
   const envio = await enviarBotones(telefono, texto, [
+    { id: idBoton("confirmar", cita.id), titulo: "Confirmo mi cita" },
     { id: idBoton("cambiar", cita.id), titulo: "Cambiar mi cita" },
     { id: idBoton("cancelar", cita.id), titulo: "Cancelar mi cita" },
-    { id: idBoton("hablar", cita.id), titulo: "Hablar con alguien" },
   ]);
-  await guardarSalida(admin, telefono, paciente.id, envio, `${texto}\n[Botones: Cambiar mi cita · Cancelar mi cita · Hablar con alguien]`);
+  await guardarSalida(admin, telefono, paciente.id, envio, `${texto}\n[Botones: Confirmo mi cita · Cambiar mi cita · Cancelar mi cita]`);
   return envio;
 }
 
@@ -279,8 +288,7 @@ async function atenderCitaAnterior(admin, telefono, paciente, nombre, b) {
   // Reagendar: sólo si ya no tiene otra cita próxima
   const proxima = await citaDel(admin, paciente, null);
   if (proxima) {
-    await decir(admin, telefono, paciente.id, `Ya tiene cita el ${cuando(proxima.inicio)} 😊`);
-    await enviarMenuCita(admin, telefono, paciente, proxima);
+    await enviarMenuCita(admin, telefono, paciente, proxima, { saludar: false });
     return true;
   }
   // Faltó, se canceló, o ya vino (seguimiento después de su consulta: "Agendar mi cita")
