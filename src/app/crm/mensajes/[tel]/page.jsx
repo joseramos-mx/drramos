@@ -9,6 +9,7 @@ import Chat from "./chat";
 import Responder from "./responder";
 import { plantillasV2 } from "../plantillas";
 import QuienAtiende from "./quien-atiende";
+import { modoPara } from "@/lib/asistente/modo";
 import YaQuedo from "./ya-quedo";
 import { esperaRespuesta } from "../lib";
 
@@ -56,7 +57,8 @@ export default async function ConversacionPage({ params }) {
   const ultimaEntrada = [...(mensajes || [])].reverse().find((m) => m.direccion === "entrada")?.enviado_en;
   const abierta = ventanaAbierta(ultimaEntrada);
   const nombre = paciente?.nombre || `WhatsApp ${telefono.slice(-10)}`;
-  const modo = config?.modo || "apagado";
+  // Los teléfonos de prueba (ASISTENTE_TELEFONOS_PRUEBA) se ven como "Contesta solo": así sale "Devolver al asistente"
+  const modo = modoPara(config?.modo, telefono);
   // Lo lleva ella si lo tomó (o le pasaron el caso) hace menos de 8 h
   // Cualquier ficha con ese número cuenta (si está repetido, ella pudo tomarlo en otra)
   const tomas = (fichas || []).filter((f) => f.atiende === "humano" && f.atiende_desde && Date.now() - new Date(f.atiende_desde).getTime() < 8 * 3600 * 1000);

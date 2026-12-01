@@ -18,8 +18,11 @@ export const plantillasV2 = () => process.env.PLANTILLAS_V2 === "1";
 /** La plantilla con el texto y los botones que valen hoy (los nuevos si `v2`). */
 export function vigente(p, v2 = plantillasV2()) {
   if (!p || !v2) return p;
-  return { ...p, texto: p.textoV2 || p.texto, botones: p.botonesV2 || p.botones };
+  return { ...p, nombre: p.nombreV2 || p.nombre, titulo: p.tituloV2 || p.titulo, texto: p.textoV2 || p.texto, botones: p.botonesV2 || p.botones, campos: p.camposV2 || p.campos };
 }
+
+/** Las plantillas que la Dra. Gaby puede elegir hoy (las `soloV2` sólo con PLANTILLAS_V2=1). */
+export const plantillasAMano = (v2 = plantillasV2()) => PLANTILLAS.filter((p) => v2 || !p.soloV2).map((p) => vigente(p, v2));
 
 export const PLANTILLAS = [
   {
@@ -27,15 +30,33 @@ export const PLANTILLAS = [
     titulo: "Saludo para iniciar",
     texto:
       "Hola {{1}}, le escribimos del consultorio del Dr. Felipe de Jesús Ramos Sotelo. Quedamos atentos a lo que necesite; puede responder este mensaje para agendar o resolver sus dudas.",
+    // V2 (2026-12-01): invita a agendar con lo que distingue al doctor. Plantilla NUEVA en Meta
+    // (Marketing) para no dejar a la Dra. Gaby sin la vieja mientras la revisan.
+    nombreV2: "invitacion_valoracion",
+    tituloV2: "Invitar a agendar",
+    textoV2:
+      "Hola {{1}}, le escribe la asistente del Dr. Felipe Ramos 😊\n\nSi ha pensado en mejorar su sonrisa, así trabaja el doctor:\n• Escanea sus dientes en 3D, *sin pastas*\n• Diseña y fabrica su trabajo aquí mismo, en su propio laboratorio\n• Le da un presupuesto claro, con *6 meses sin intereses*\n\nMás de 30 años de experiencia cuidando cada detalle. ¿Le apartamos una valoración?",
+    botonesV2: ["Agendar valoración", "Tengo una duda", "Ya no, gracias"],
     campos: ["Nombre del paciente"],
+  },
+  {
+    // Sólo con PLANTILLAS_V2=1 (plantilla nueva). La Dra. Gaby escribe el aviso con sus palabras.
+    nombre: "aviso_consultorio",
+    soloV2: true,
+    titulo: "Aviso (trabajo listo, cambio, documento…)",
+    texto:
+      "Hola {{1}}, le escribe la asistente del Dr. Felipe Ramos con un aviso:\n\n{{2}}\n\nSi tiene alguna duda, responda este mensaje.",
+    campos: ["Nombre del paciente", "El aviso, con sus palabras"],
+    // El aviso puede ser largo: caja grande (WhatsApp no deja renglones aparte dentro del dato)
+    largos: [1],
   },
   {
     nombre: "recordatorio_cita",
     titulo: "Recordatorio de cita",
     texto:
-      "Hola {{1}}, le recordamos su cita en el consultorio del Dr. Felipe de Jesús Ramos Sotelo el {{2}} a las {{3}}. Si necesita cambiarla, toque un botón o responda este mensaje.",
+      "Hola {{1}}, le recordamos su cita de *mañana* con el Dr. Felipe Ramos.\n\nDía: *{{2}}*\nHora: *{{3}}*\nLugar: Prol. Gómez Palacio 501 Pte., Zona Centro\n\n¿Nos confirma su asistencia? Toque un botón o responda este mensaje.",
     textoV2:
-      "Hola {{1}}, le recordamos su cita en el consultorio del Dr. Felipe de Jesús Ramos Sotelo el *{{2}}* a las *{{3}}*. Si necesita cambiarla, toque un botón o responda este mensaje.",
+      "Hola {{1}}, le recordamos su cita de *mañana* con el Dr. Felipe Ramos.\n\nDía: *{{2}}*\nHora: *{{3}}*\nLugar: Prol. Gómez Palacio 501 Pte., Zona Centro\n\n¿Nos confirma su asistencia? Toque un botón o responda este mensaje.",
     campos: ["Nombre del paciente", "Día (ej. jueves 23 de octubre)", "Hora (ej. 10:30)"],
     // Respuestas rápidas, en este orden, idénticas en WhatsApp Manager
     botones: ["Confirmo mi cita", "Cambiar mi cita", "Cancelar mi cita"],
@@ -84,9 +105,9 @@ export const PLANTILLAS_SISTEMA = [
     nombre: "cita_agendada",
     titulo: "Confirmación al agendar (la Dra. Gaby en la agenda)",
     texto:
-      "Hola {{1}}, su cita en el consultorio del Dr. Felipe de Jesús Ramos Sotelo quedó el {{2}} a las {{3}}. Le esperamos en Prol. Gómez Palacio 501 Pte., Zona Centro. Si necesita cambiarla, toque un botón.",
+      "Hola {{1}}, ¡su cita quedó agendada! ✅\n\nDía: *{{2}}*\nHora: *{{3}}*\nLugar: Prol. Gómez Palacio 501 Pte., Zona Centro\n\nLe atiende el Dr. Felipe Ramos. Si necesita cambiarla, toque un botón.",
     textoV2:
-      "Hola {{1}}, su cita en el consultorio del Dr. Felipe de Jesús Ramos Sotelo quedó el *{{2}}* a las *{{3}}*. Le esperamos en Prol. Gómez Palacio 501 Pte., Zona Centro. Si necesita cambiarla, toque un botón.",
+      "Hola {{1}}, ¡su cita quedó agendada! ✅\n\nDía: *{{2}}*\nHora: *{{3}}*\nLugar: Prol. Gómez Palacio 501 Pte., Zona Centro\n\nLe atiende el Dr. Felipe Ramos. Si necesita cambiarla, toque un botón.",
     campos: ["Nombre del paciente", "Día", "Hora"],
     botones: ["Confirmo mi cita", "Cambiar mi cita", "Cancelar mi cita"],
   },
@@ -108,6 +129,13 @@ export const PLANTILLAS_SISTEMA = [
       "Hola {{1}}, gracias por su confianza en el consultorio del Dr. Felipe de Jesús Ramos Sotelo. Si quedó contento con su atención, nos ayudaría mucho que compartiera su opinión en Google: {{2}} ¡Muchas gracias!",
     campos: ["Nombre del paciente", "Link para dejar la opinión"],
     botones: [],
+    // V2 (2026-12-01): plantilla NUEVA resena_google_v2, sin link en el texto; botón "Dejar mi opinión
+    // en Google" (URL fija en WhatsApp Manager)
+    nombreV2: "resena_google_v2",
+    textoV2:
+      "Hola {{1}}, fue un gusto atenderle 😊\n\nEl Dr. Felipe diseñó y fabricó su trabajo pieza por pieza, en su propio laboratorio. Muchas personas en Durango no se animan a arreglar su sonrisa por miedo o desconfianza; *su experiencia les puede ayudar a decidirse.*\n\n¿Nos regala un minuto para contarla en Google? Toque el botón de abajo. ¡Mil gracias!",
+    camposV2: ["Nombre del paciente"],
+    botonesV2: ["Dejar mi opinión en Google"],
   },
   {
     nombre: "seguimiento_presupuesto",

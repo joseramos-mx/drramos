@@ -170,7 +170,7 @@ async function resenas(admin) {
       .neq("estado", "cancelada")
       .gt("inicio", c.inicio);
     if (count) continue;
-    const r = await mandarPlantillaCita(admin, c, "resena_google", { valores: [primerNombre(c.paciente?.nombre), link] });
+    const r = await mandarPlantillaCita(admin, c, "resena_google", { valores: plantillasV2() ? [primerNombre(c.paciente?.nombre)] : [primerNombre(c.paciente?.nombre), link] });
     if (r.ok || r.sinWhatsapp || r.noContactar) {
       await admin.from("pacientes").update({ resena_pedida_en: new Date().toISOString() }).eq("id", c.paciente_id);
       if (r.ok) resumen.enviadas++;
