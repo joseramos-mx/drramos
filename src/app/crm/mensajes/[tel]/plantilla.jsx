@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom";
 import { ClockIcon, PaperPlaneRightIcon } from "@phosphor-icons/react";
 import Hoja from "../hoja";
 import { enviarPlantillaAction } from "../actions";
-import { PLANTILLAS, rellenar, vigente } from "../plantillas";
+import { plantillasAMano, rellenar } from "../plantillas";
 
 /**
  * Cuando el paciente no ha escrito (o pasaron 24 h), WhatsApp sólo deja
@@ -13,7 +13,7 @@ import { PLANTILLAS, rellenar, vigente } from "../plantillas";
  * nombre ya viene puesto) y se ve cómo le va a llegar antes de mandarlo.
  */
 export default function Plantilla({ telefono, nombre, nuevo, v2 = false }) {
-  const lista = PLANTILLAS.map((p) => vigente(p, v2));
+  const lista = plantillasAMano(v2);
   const [abierta, setAbierta] = useState(false);
   const [elegida, setElegida] = useState(null);
   const [valores, setValores] = useState([]);
@@ -74,6 +74,17 @@ export default function Plantilla({ telefono, nombre, nuevo, v2 = false }) {
             {elegida.campos.map((etiqueta, i) => (
               <label key={etiqueta} className="block">
                 <span className="mb-1 block px-2 text-[15px] font-semibold text-[#5b544a]">{etiqueta}</span>
+                {elegida.largos?.includes(i) ? (
+                  <textarea
+                    name={`v${i}`}
+                    rows={4}
+                    maxLength={600}
+                    placeholder="Ej. Su trabajo ya está listo. ¿Le acomoda venir el jueves a las 10:30 para colocarlo?"
+                    value={valores[i] || ""}
+                    onChange={(e) => setValores((v) => v.map((x, j) => (j === i ? e.target.value : x)))}
+                    className="w-full rounded-[22px] bg-[#f2efe9] px-5 py-3 text-[18px] leading-snug text-[#1c1a17] placeholder:text-[#9a9388] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#b89968]"
+                  />
+                ) : (
                 <input
                   name={`v${i}`}
                   autoComplete="off"
@@ -83,6 +94,7 @@ export default function Plantilla({ telefono, nombre, nuevo, v2 = false }) {
                   onChange={(e) => setValores((v) => v.map((x, j) => (j === i ? e.target.value : x)))}
                   className={campo}
                 />
+                )}
               </label>
             ))}
             <p className="px-2 pt-1 text-[14px] font-semibold uppercase tracking-wide text-[#9a9388]">Así le llega</p>

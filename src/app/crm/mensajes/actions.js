@@ -7,7 +7,7 @@ import { enviarArchivo, enviarImagen, enviarPlantilla, enviarTexto, ventanaAbier
 import { normalizarTelefono } from "@/lib/telefono";
 import { BUCKET, guardarMedia, supabaseServicio } from "@/lib/mensajes-servidor";
 import { ETIQUETAS } from "./lib";
-import { PLANTILLAS, PLANTILLAS_SISTEMA, plantillasV2, rellenar, vigente } from "./plantillas";
+import { PLANTILLAS_SISTEMA, plantillasAMano, plantillasV2, rellenar, vigente } from "./plantillas";
 import { BOTONES_PLANTILLA, idBoton } from "@/lib/mi-cita";
 import { formatFechaLarga, formatHora, hoyDurango, minutosDelDia } from "@/app/agenda/lib";
 import { ARCHIVOS } from "./archivos";
@@ -189,9 +189,10 @@ export async function crearContactoAction(_prev, formData) {
 /** Manda un mensaje aprobado (plantilla) y lo deja en el chat. */
 export async function enviarPlantillaAction(_prev, formData) {
   const telefono = normalizarTelefono(formData.get("telefono"));
-  const plantilla = PLANTILLAS.find((p) => p.nombre === formData.get("plantilla"));
+  const plantilla = plantillasAMano().find((p) => p.nombre === formData.get("plantilla"));
   if (!telefono || !plantilla) return { error: "Elige un mensaje." };
-  const valores = plantilla.campos.map((_, i) => String(formData.get(`v${i}`) || "").trim());
+  // WhatsApp no acepta renglones aparte ni muchos espacios dentro de un dato
+  const valores = plantilla.campos.map((_, i) => String(formData.get(`v${i}`) || "").replace(/\s+/g, " ").trim());
   if (valores.some((v) => !v)) return { error: "Llena todos los datos del mensaje." };
 
   const { user } = await sesion();

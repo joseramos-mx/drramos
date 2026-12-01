@@ -268,7 +268,10 @@ async function atenderCitaAnterior(admin, telefono, paciente, nombre, b) {
     .in("paciente_id", idsDe(paciente))
     .maybeSingle();
   if (!previa) {
-    if (b.accion === "nueva") await pasar(admin, telefono, paciente, "Quiere agendar su siguiente cita");
+    // Botones de una plantilla sin cita (p. ej. "Ya no, gracias" de la invitación a agendar)
+    if (b.accion === "presupuesto_no") await decir(admin, telefono, paciente.id, "Entendido, gracias por avisarnos. Aquí estamos cuando guste 😊");
+    else if (b.accion === "presupuesto_si") await pasar(admin, telefono, paciente, "Quiere agendar", "¡Con gusto! La asistente del Dr. Felipe le escribe en un momento para agendar 😊");
+    else if (b.accion === "nueva") await pasar(admin, telefono, paciente, "Quiere agendar su siguiente cita");
     else await decir(admin, telefono, paciente.id, "No encontré esa cita. Si quiere agendar, con gusto le ayudo por aquí 😊");
     return true;
   }

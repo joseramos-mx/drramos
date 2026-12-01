@@ -174,7 +174,7 @@ export async function enviarPlantilla(telefono, nombre, params = [], idioma = "e
   if (imagen) template.components = [{ type: "header", parameters: [{ type: "image", image: { link: imagen } }] }];
   if (params.length) {
     template.components = template.components || [];
-    template.components.push({ type: "body", parameters: params.map((t) => ({ type: "text", text: String(t).slice(0, 200) })) });
+    template.components.push({ type: "body", parameters: params.map((t) => ({ type: "text", text: String(t).replace(/\s+/g, " ").trim().slice(0, 600) })) });
   }
   // Botones de respuesta rápida: lo que regresa el webhook al tocarlos (p. ej. "cita|cambiar|<id>")
   botones.forEach((payload, i) => {
