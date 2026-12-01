@@ -493,6 +493,9 @@ async function decidir(client, admin, { paciente, messages, contexto, puedeAgend
   );
   const acciones = [];
   const consultados = new Map(); // "lunes 26 de octubre" → horas libres que el modelo sí vio
+  // ¿Ya contestó "Entre semana" / "Sábado" a invitar_valoracion? Entonces no se le vuelve a preguntar
+  const ultimoPaciente = [...messages].reverse().find((m) => m.role === "user" && typeof m.content === "string")?.content || "";
+  const yaEligio = /(entre semana|s[aá]bado)/i.test(ultimoPaciente) ? (/s[aá]bado/i.test(ultimoPaciente) ? "sábado" : "entre semana") : null;
   let agendada = null;
 
   for (let vuelta = 0; vuelta < MAX_VUELTAS; vuelta++) {
@@ -542,6 +545,10 @@ async function decidir(client, admin, { paciente, messages, contexto, puedeAgend
         const diaSinLugar = [...consultados].find(([, libres]) => libres.size === 0)?.[0];
         if (ids.includes("ofrecer_horarios") && tieneCita && puedeAgendar) {
           r = { error: "Este paciente ya tiene cita: para otro día u hora usa cita_del_paciente (ver_horarios_del_dia o proponer_horario)." };
+        } else if (ids.includes("invitar_valoracion") && yaEligio && !tieneCita) {
+          r = {
+            error: `Ya contestó que prefiere ${yaEligio}: NO vuelvas a preguntar. Usa consultar_disponibilidad con el próximo día ${yaEligio === "sábado" ? "sábado" : "hábil (lunes a viernes)"} que tenga lugar y después ofrecer_horarios.`,
+          };
         } else if (ids.includes("ofrecer_horarios") && !diaConsultado) {
           r = { error: "Sólo puedes ofrecer horas que salieron libres en consultar_disponibilidad. Consulta primero." };
         } else if (ids.includes("confirmar_cita") && !agendada) {
