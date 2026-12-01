@@ -796,6 +796,13 @@ export async function atenderConAsistente(admin, telefono, waId) {
     // lugar a primera hora. La Dra. Gaby la ve marcada como urgencia en la mañana.
     await admin.from("pacientes").update({ etiquetas: [...new Set([...(paciente.etiquetas || []), "urgencia"])] }).eq("id", paciente.id);
     texto = textoAlPasar(textos, { urgente: true }, ahora, cerrados);
+  } else if (d.tipo === "humano" && d.borradorRechazado && abiertoAhora(ahora, cerrados)) {
+    // El robot no supo contestar (su respuesta propia se rechazó dos veces): se le pasa el chat a la
+    // Dra. Gaby EN SILENCIO, sin "le comunico con la asistente", para que la plática siga natural y
+    // ella conteste. Con el consultorio cerrado sí se le avisa al paciente cuándo le escriben.
+    await yaRespondio(admin, paciente.ids || paciente.id);
+    await pasarAHumano(admin, paciente, telefono, d);
+    return registrar(admin, telefono, "paso_a_humano", { motivo: d.motivo, silencioso: true });
   } else if (d.tipo === "humano") {
     await yaRespondio(admin, paciente.ids || paciente.id); // el chat queda con la Dra. Gaby: ella lo resuelve
     await pasarAHumano(admin, paciente, telefono, d);
