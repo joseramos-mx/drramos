@@ -739,12 +739,33 @@ export async function atenderConAsistente(admin, telefono, waId) {
   }
 
   // Carriles de la respuesta propia: filtro fijo + verificador
+  const ultimos = orden.slice(-6).map((m) => `${m.direccion === "entrada" ? "Paciente" : "Consultorio"}: ${textoParaAsistente(m)}`).join("\n");
+  const revisar = async (txt) => {
+    const problema = filtroDuro(txt);
+    return problema ? { aprobado: false, motivo: problema } : await verificar(client, txt, ultimos, sistema).catch(() => ({ aprobado: false, motivo: "falló el verificador" }));
+  };
   if (d.tipo === "libre") {
-    const problema = filtroDuro(d.texto);
-    const ultimos = orden.slice(-6).map((m) => `${m.direccion === "entrada" ? "Paciente" : "Consultorio"}: ${textoParaAsistente(m)}`).join("\n");
-    const veredicto = problema ? { aprobado: false, motivo: problema } : await verificar(client, d.texto, ultimos, sistema).catch(() => ({ aprobado: false, motivo: "falló el verificador" }));
-    d.veredicto = veredicto;
+    let veredicto = await revisar(d.texto);
+    // Segunda oportunidad antes de pasarle el chat a la Dra. Gaby: que la respuesta siga la
+    // plática (p. ej. ofrecer horarios reales con las respuestas aprobadas) en vez de decirle
+    // al paciente "le comunico con la asistente" a media cita.
     if (!veredicto.aprobado) {
+      try {
+        const aviso =
+          `IMPORTANTE: tu respuesta propia anterior ("${d.texto.slice(0, 300)}") fue RECHAZADA por: ${veredicto.motivo}. ` +
+          "Contesta de nuevo siguiendo la plática: usa respuestas aprobadas y, si se trata de agendar, consulta la agenda (consultar_disponibilidad) y ofrece horarios con ofrecer_horarios. Escribe una respuesta propia sólo si es indispensable.";
+        const otra = await decidir(client, admin, { paciente, messages: [...messages], contexto: `${contexto}\n${aviso}`, puedeAgendar: modo === "automatico", tieneCita: Boolean(proximas?.length), textos, sistema });
+        const v2 = otra.tipo === "libre" ? await revisar(otra.texto) : { aprobado: true };
+        if (otra.tipo !== "nada" && v2.aprobado) {
+          d = { ...otra, reintento: { rechazado: d.texto, motivo: veredicto.motivo } };
+          veredicto = v2;
+        }
+      } catch {
+        // si el segundo intento falla, se sigue como siempre: pasa a la Dra. Gaby
+      }
+    }
+    if (d.tipo === "libre") d.veredicto = veredicto;
+    if (d.tipo === "libre" && !veredicto.aprobado) {
       // Se le pasa el caso, con el borrador por si le sirve
       await admin.from("asistente_borradores").insert({ telefono, texto: d.texto });
       d = { ...d, tipo: "humano", motivo: `respuesta propia rechazada: ${veredicto.motivo}`, borradorRechazado: true };
