@@ -782,6 +782,8 @@ export async function atenderConAsistente(admin, telefono, waId) {
   const generico = d.tipo === "aprobada" && (d.ids || []).length > 0 && d.ids.every((id) => ["saludo", "mas_informacion"].includes(id));
   const textoAnuncio = anuncio && generico ? textos[anuncio.respuesta] : null;
   if (textoAnuncio) texto = textoAnuncio;
+  // Quien ya había escrito antes no recibe la presentación: al saludo general se le pone "¡Hola!"
+  if (!primerContacto && generico && d.ids.includes("saludo") && texto && !/^\s*¡?hola/i.test(texto)) texto = `¡Hola! ${texto}`;
   if (primerContacto) {
     // Prueba de precio: a la mitad de los pacientes nuevos se les dice el costo de la valoración
     // desde el primer mensaje (no si es urgencia o se pasa a la Dra. Gaby, ni si ya lo trae)
