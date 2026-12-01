@@ -726,6 +726,27 @@ export async function atenderConAsistente(admin, telefono, waId) {
     return registrar(admin, telefono, "paso_a_humano", { motivo: AVISO_MEDIA[media.tipo] });
   }
 
+  // Contestó "¿cómo se enteró?" con un botón (ya después de agendar): se guarda y se le da las gracias,
+  // sin consultar al modelo. Sólo si la pregunta fue lo último que le mandamos.
+  const ORIGEN_BOTON = { "facebook o instagram": "facebook", google: "google", "recomendación": "recomendacion", recomendacion: "recomendacion" };
+  const ultimoTexto = String(sinContestar[sinContestar.length - 1]?.texto || "").trim().toLowerCase();
+  const origenElegido = sinContestar.length === 1 ? ORIGEN_BOTON[ultimoTexto] : null;
+  if (origenElegido && textos.preguntar_origen && String(ultimaSalida?.texto || "").includes(textos.preguntar_origen.slice(0, 30))) {
+    if (!paciente.origen) await admin.from("pacientes").update({ origen: origenElegido }).eq("id", paciente.id);
+    if (modo === "automatico" && !(await ellaLoTomo())) {
+      const gracias = "¡Gracias! Le esperamos 😊";
+      const envio = await enviarTexto(telefono, gracias);
+      if (!envio.error) {
+        await admin.from("whatsapp_mensajes").upsert(
+          { wa_id: envio.wa_id || `asistente-${Date.now()}`, telefono, direccion: "salida", via: "asistente", tipo: "text", texto: gracias, enviado_en: new Date().toISOString(), paciente_id: paciente.id },
+          { onConflict: "wa_id", ignoreDuplicates: true }
+        );
+      }
+    }
+    await admin.from("pacientes").update({ chat_listo_en: new Date().toISOString() }).eq("whatsapp", telefono);
+    return registrar(admin, telefono, "origen", { origen: origenElegido });
+  }
+
   const client = new Anthropic();
   let d;
   try {
