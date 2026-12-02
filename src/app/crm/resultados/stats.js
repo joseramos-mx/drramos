@@ -4,10 +4,13 @@
  *
  * Reglas de suma (acordadas con el dueño):
  *  - Dinero que entró = SÓLO `pagado_monto`. Nunca cotizado + pagado.
+ *  - "Pagaron" = pagó un tratamiento o anticipo; sólo los $500 de la valoración no cuenta.
  *  - Presupuesto = la cotización MÁS RECIENTE por paciente y
  *    tratamiento, no la suma de todas las citas: en tratamientos de
  *    varias citas la cotización se puede repetir.
  */
+
+import { pagoTratamiento } from "../../../lib/pago";
 
 const DIA = 24 * 60 * 60 * 1000;
 
@@ -78,6 +81,7 @@ export function calcularResultados(citas, rango, ahora = new Date().toISOString(
   let noVino = 0;
   let cancelo = 0;
   let cobrado = 0;
+  let cobradoTratamiento = 0;
 
   for (const c of delPeriodo) {
     const pid = c.paciente?.id;
@@ -89,8 +93,11 @@ export function calcularResultados(citas, rango, ahora = new Date().toISOString(
     vinieron.add(pid);
     if (num(c.cotizado_monto) > 0) conPresupuesto.add(pid);
     if (num(c.pagado_monto) > 0) {
-      pagaron.add(pid);
       cobrado += num(c.pagado_monto);
+      if (pagoTratamiento(c)) {
+        pagaron.add(pid);
+        cobradoTratamiento += num(c.pagado_monto);
+      }
     }
   }
 
@@ -105,7 +112,7 @@ export function calcularResultados(citas, rango, ahora = new Date().toISOString(
     f.pacientes.add(c.paciente?.id);
     if (c.estado === "asistio") f.vinieron.add(c.paciente?.id);
     if (num(c.pagado_monto) > 0 && c.estado === "asistio") {
-      f.pagaron.add(c.paciente?.id);
+      if (pagoTratamiento(c)) f.pagaron.add(c.paciente?.id);
       f.cobrado += num(c.pagado_monto);
     }
   }
@@ -137,7 +144,7 @@ export function calcularResultados(citas, rango, ahora = new Date().toISOString(
 
   // Presupuestos que nunca se pagaron: seguimiento.
   const pagoAlgunaVez = new Set(
-    citas.filter((c) => c.estado === "asistio" && num(c.pagado_monto) > 0).map((c) => c.paciente?.id)
+    citas.filter((c) => c.estado === "asistio" && pagoTratamiento(c)).map((c) => c.paciente?.id)
   );
   const porPensar = cotizacionesVigentes(citas)
     .filter((v) => !pagoAlgunaVez.has(v.paciente?.id))
@@ -155,7 +162,7 @@ export function calcularResultados(citas, rango, ahora = new Date().toISOString(
     },
     cobrado,
     presupuestado,
-    ticketPromedio: pagaron.size ? cobrado / pagaron.size : 0,
+    ticketPromedio: pagaron.size ? cobradoTratamiento / pagaron.size : 0,
     porOrigen: Object.entries(porOrigen)
       .map(([origen, f]) => ({
         origen,

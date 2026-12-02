@@ -8,6 +8,8 @@
  *  - Sin contestar: conversaciones cuyo último mensaje es del paciente.
  */
 
+import { pagoTratamiento } from "../../../lib/pago";
+
 const MIN = 60 * 1000;
 
 // "Gracias", "ok", un emoji…: cierres que no necesitan respuesta
@@ -34,7 +36,7 @@ export function embudoWhatsapp(pacientes, citas, rango) {
     if (!id) continue;
     conCita.add(id);
     if (c.estado === "asistio") vino.add(id);
-    if (c.estado === "asistio" && Number(c.pagado_monto) > 0) pago.add(id);
+    if (c.estado === "asistio" && pagoTratamiento(c)) pago.add(id);
   }
 
   const out = { total: 0, agendaron: 0, vinieron: 0, pagaron: 0, porOrigen: {} };

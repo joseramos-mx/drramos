@@ -1,3 +1,4 @@
+import { pagoTratamiento } from "../../../lib/pago";
 import { whatsappConfigurado } from "@/lib/whatsapp";
 import { supabaseServicio } from "@/lib/mensajes-servidor";
 import { normalizarTelefono } from "@/lib/telefono";
@@ -92,7 +93,7 @@ async function seguimientos(admin) {
   const hoy = hoyDurango();
   const { data: candidatas, error } = await admin
     .from("citas")
-    .select("id, inicio, cotizado, realizado, pagado_monto, seguimiento_enviados, paciente_id, paciente:pacientes(id, nombre, whatsapp, etiquetas)")
+    .select("id, inicio, tipo, cotizado, realizado, pagado_monto, seguimiento_enviados, paciente_id, paciente:pacientes(id, nombre, whatsapp, etiquetas)")
     .eq("estado", "asistio")
     // Con monto: "cotizado" sin monto sólo dice de qué fue la valoración
     .gt("cotizado_monto", 0)
@@ -118,7 +119,7 @@ async function seguimientos(admin) {
       .eq("paciente_id", c.paciente_id)
       .neq("estado", "cancelada")
       .gt("inicio", c.inicio);
-    if ((c.realizado && c.realizado.length) || Number(c.pagado_monto) > 0 || count) {
+    if ((c.realizado && c.realizado.length) || pagoTratamiento(c) || count) {
       await admin.from("citas").update({ seguimiento_cerrado: true }).eq("id", c.id);
       resumen.cerrados++;
       continue;
@@ -150,7 +151,7 @@ async function resenas(admin) {
   const hoy = hoyDurango();
   const { data: candidatas, error } = await admin
     .from("citas")
-    .select("id, inicio, pagado_monto, paciente_id, paciente:pacientes(id, nombre, whatsapp, etiquetas, resena_pedida_en)")
+    .select("id, inicio, tipo, realizado, pagado_monto, paciente_id, paciente:pacientes(id, nombre, whatsapp, etiquetas, resena_pedida_en)")
     .eq("estado", "asistio")
     .gt("pagado_monto", 0)
     .gte("inicio", rangoDelDia(sumarDias(hoy, -7)).desde)
@@ -161,7 +162,7 @@ async function resenas(admin) {
   const vistos = new Set();
   const resumen = { enviadas: 0 };
   for (const c of candidatas || []) {
-    if (vistos.has(c.paciente_id) || c.paciente?.resena_pedida_en) continue;
+    if (vistos.has(c.paciente_id) || c.paciente?.resena_pedida_en || !pagoTratamiento(c)) continue;
     vistos.add(c.paciente_id);
     // ¿Sigue en tratamiento? (tiene otra cita después)
     const { count } = await admin

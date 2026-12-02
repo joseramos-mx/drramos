@@ -94,7 +94,7 @@ export default function ResultadosVista({ r, anuncios, filasFuentes = [], fuente
           ])}
         />
         <p className="mt-3 font-[family-name:var(--font-albert)] text-[13px] text-white/65">
-          Retorno = cobrado ÷ gasto. 3× significa que por cada $1 regresaron $3. El gasto de Meta llega solo; el de las
+          &quot;Pagaron&quot; = pagó un tratamiento o anticipo (sólo la valoración no cuenta). Retorno = cobrado ÷ gasto. 3× significa que por cada $1 regresaron $3. El gasto de Meta llega solo; el de las
           demás fuentes de paga se anota abajo cada mes.
         </p>
       </Seccion>
