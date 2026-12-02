@@ -19,6 +19,8 @@ const EASE = [0.22, 0.61, 0.36, 1];
 const PRINCIPALES = ["carillas", "implantes", "coronas", "protesis", "diseno_sonrisa"];
 const OTROS = TRATAMIENTOS.filter((t) => !PRINCIPALES.includes(t.value));
 const opcion = (v) => ({ value: v, label: labelDe(TRATAMIENTOS, v) });
+const nombres = (lista) => lista.map((v) => labelDe(TRATAMIENTOS, v)).join(" + ");
+const sinEspeciales = (lista) => lista.filter((v) => v !== NADA && v !== SOLO_VALORACION);
 
 const SOLO_VALORACION = "__solo_valoracion";
 const NADA = "__nada";
@@ -26,7 +28,7 @@ const NADA = "__nada";
 // Orden de pasos según las respuestas (si no vino, va directo al resumen)
 function listaPasos(r) {
   if (r.estado !== "asistio") return ["estado", "resumen"];
-  const conMonto = r.cotizado && r.cotizado !== NADA ? ["cotizadoMonto"] : [];
+  const conMonto = sinEspeciales(r.cotizado).length ? ["cotizadoMonto"] : [];
   return ["estado", "cotizado", ...conMonto, "realizado", "pagadoMonto", "resumen"];
 }
 
@@ -38,11 +40,13 @@ export default function CierreWizard({ cita, onDone }) {
   // Vino con la palomita rápida pero falta contestar lo demás
   const soloPalomita = cita.estado === "asistio" && !cita.cierre_completo;
   const completa = yaCerrada && !soloPalomita;
+  const esValoracion = cita.tipo === "valoracion";
+  // cotizado y realizado son listas: puede haber varios trabajos en la misma cita
   const [r, setR] = useState({
     estado: yaCerrada ? cita.estado : "",
-    cotizado: cita.cotizado?.[0] || (completa && cita.estado === "asistio" ? NADA : ""),
+    cotizado: cita.cotizado?.length ? cita.cotizado : completa && cita.estado === "asistio" ? [NADA] : [],
     cotizadoMonto: montoInicial(cita.cotizado_monto),
-    realizado: cita.realizado?.[0] || (completa && cita.estado === "asistio" ? SOLO_VALORACION : ""),
+    realizado: cita.realizado?.length ? cita.realizado : completa && cita.estado === "asistio" ? [SOLO_VALORACION] : [],
     pagadoMonto: montoInicial(cita.pagado_monto),
   });
   const [paso, setPaso] = useState(soloPalomita ? "cotizado" : completa ? "resumen" : "estado");
@@ -100,9 +104,10 @@ export default function CierreWizard({ cita, onDone }) {
     fd.set("estado", r.estado);
     if (r.estado === "no_asistio" && avisarFalto) fd.set("avisar_falto", "1");
     if (vino) {
-      if (r.cotizado && r.cotizado !== NADA) fd.append("cotizado", r.cotizado);
-      if (r.cotizadoMonto && r.cotizado !== NADA) fd.set("cotizado_monto", r.cotizadoMonto);
-      if (r.realizado && r.realizado !== SOLO_VALORACION) fd.append("realizado", r.realizado);
+      const cotizado = sinEspeciales(r.cotizado);
+      for (const t of cotizado) fd.append("cotizado", t);
+      if (r.cotizadoMonto && cotizado.length) fd.set("cotizado_monto", r.cotizadoMonto);
+      for (const t of sinEspeciales(r.realizado)) fd.append("realizado", t);
       if (r.pagadoMonto) fd.set("pagado_monto", r.pagadoMonto);
     }
     startTransition(() => formAction(fd));
@@ -157,17 +162,26 @@ export default function CierreWizard({ cita, onDone }) {
           )}
 
           {paso === "cotizado" && (
-            <Pregunta titulo="¿Qué tratamiento se le cotizó?">
+            <Pregunta
+              titulo={esValoracion ? "¿De qué fue la valoración?" : "¿Se le valoró o cotizó algo?"}
+              ayuda="Puedes marcar varios."
+            >
               <OpcionesTratamiento
-                valor={r.cotizado}
-                primeras={[{ value: NADA, label: "Nada, sólo se valoró" }]}
-                onElegir={(v) => avanzar({ cotizado: v })}
+                valores={r.cotizado}
+                prefijo={esValoracion ? "Valoración de " : ""}
+                especial={{ value: NADA, label: esValoracion ? "Nada en especial (revisión general)" : "Nada nuevo" }}
+                onCambiar={(v) => setR({ ...r, cotizado: v })}
+                onSiguiente={() => avanzar({})}
               />
             </Pregunta>
           )}
 
           {paso === "cotizadoMonto" && (
-            <Pregunta titulo={`¿De cuánto fue el presupuesto de ${labelDe(TRATAMIENTOS, r.cotizado).toLowerCase()}?`}>
+            <Pregunta titulo={
+                r.cotizado.length > 1
+                  ? `¿De cuánto fue el presupuesto en total? (${nombres(r.cotizado)})`
+                  : `¿De cuánto fue el presupuesto de ${nombres(sinEspeciales(r.cotizado)).toLowerCase()}?`
+              }>
               <Monto
                 valor={r.cotizadoMonto}
                 onCambiar={(v) => setR({ ...r, cotizadoMonto: v })}
@@ -178,17 +192,18 @@ export default function CierreWizard({ cita, onDone }) {
           )}
 
           {paso === "realizado" && (
-            <Pregunta titulo="¿Qué se le hizo hoy?">
+            <Pregunta titulo="¿Qué se le hizo hoy?" ayuda="Puedes marcar varios trabajos.">
               <OpcionesTratamiento
-                valor={r.realizado}
-                primeras={[
-                  // Atajo: lo más común es que se haga lo mismo que se cotizó
-                  ...(r.cotizado && r.cotizado !== NADA
-                    ? [{ value: r.cotizado, label: `Lo mismo que se cotizó (${labelDe(TRATAMIENTOS, r.cotizado)})` }]
-                    : []),
-                  { value: SOLO_VALORACION, label: "Sólo la valoración" },
-                ]}
-                onElegir={(v) => avanzar({ realizado: v })}
+                valores={r.realizado}
+                especial={{ value: SOLO_VALORACION, label: textoSoloValoracion(r) }}
+                // Atajo: se hizo lo mismo que se cotizó
+                atajo={
+                  sinEspeciales(r.cotizado).length
+                    ? { label: `Lo mismo que se cotizó (${nombres(r.cotizado)})`, onClick: () => avanzar({ realizado: r.cotizado }) }
+                    : null
+                }
+                onCambiar={(v) => setR({ ...r, realizado: v })}
+                onSiguiente={() => avanzar({})}
               />
             </Pregunta>
           )}
@@ -205,7 +220,7 @@ export default function CierreWizard({ cita, onDone }) {
           )}
 
           {paso === "resumen" && (
-            <Resumen r={r} vino={vino} irA={ir} onGuardar={guardar} pending={pending} error={state?.error} avisarFalto={avisarFalto} setAvisarFalto={setAvisarFalto} />
+            <Resumen r={r} esValoracion={esValoracion} vino={vino} irA={ir} onGuardar={guardar} pending={pending} error={state?.error} avisarFalto={avisarFalto} setAvisarFalto={setAvisarFalto} />
           )}
         </motion.div>
       </AnimatePresence>
@@ -227,12 +242,19 @@ export default function CierreWizard({ cita, onDone }) {
 // ─────────────────────────────────────────────────────────────
 //  Piezas
 // ─────────────────────────────────────────────────────────────
-function Pregunta({ titulo, children }) {
+/** "Sólo la valoración (Implantes + Coronas)": deja claro de qué fue aunque no se hiciera el trabajo. */
+function textoSoloValoracion(r) {
+  const t = sinEspeciales(r.cotizado);
+  return t.length ? `Sólo la valoración (${nombres(t)})` : "Sólo la valoración";
+}
+
+function Pregunta({ titulo, ayuda, children }) {
   return (
     <>
       <h3 className="tracking-tight text-[clamp(24px,3vw,30px)] font-bold leading-[1.2] text-[#1c1a17]">
         {titulo}
       </h3>
+      {ayuda && <p className="mt-2 text-[16px] text-[#5b544a]">{ayuda}</p>}
       <div className="mt-6">{children}</div>
     </>
   );
@@ -270,26 +292,73 @@ function Opciones({ valor, opciones, onElegir }) {
   );
 }
 
-/** Pocas opciones a la vista; el resto sólo si se pide. */
-function OpcionesTratamiento({ valor, primeras, onElegir }) {
-  const elegidoEnOtros = OTROS.some((o) => o.value === valor);
-  const [verOtros, setVerOtros] = useState(elegidoEnOtros);
-  // Lo que ya va arriba como atajo no se repite en la lista
-  const arriba = new Set(primeras.map((o) => o.value));
-  const resto = (verOtros ? OTROS : PRINCIPALES.map(opcion)).filter((o) => !arriba.has(o.value));
-  const opciones = [...primeras, ...resto];
+/** Lista para marcar uno o varios. La opción especial ("nada", "sólo la valoración") quita las demás. */
+function OpcionesTratamiento({ valores, especial, atajo = null, prefijo = "", onCambiar, onSiguiente }) {
+  const [verOtros, setVerOtros] = useState(OTROS.some((o) => valores.includes(o.value)));
+  const lista = [...PRINCIPALES.map(opcion), ...(verOtros ? OTROS : [])];
+  const minusc = (t) => (t === "PLU" ? t : t.toLowerCase());
+  const marcados = sinEspeciales(valores);
+
+  function alternar(v) {
+    onCambiar(marcados.includes(v) ? marcados.filter((x) => x !== v) : [...marcados, v]);
+  }
 
   return (
     <>
-      <Opciones valor={valor} opciones={opciones} onElegir={onElegir} />
-      <button
-        type="button"
-        onClick={() => setVerOtros((v) => !v)}
-        className="mt-4 inline-flex min-h-[44px] items-center text-[13px] font-medium uppercase tracking-[0.14em] text-[#8a6d3f] underline-offset-4 hover:underline"
-      >
-        {verOtros ? "← Ver los principales" : "Otro tratamiento…"}
-      </button>
+      <div className="space-y-3">
+        {atajo && <Casilla label={atajo.label} onClick={atajo.onClick} sinMarca />}
+        <Casilla label={especial.label} marcada={valores.includes(especial.value)} onClick={() => onCambiar([especial.value])} />
+        {lista.map((o) => (
+          <Casilla
+            key={o.value}
+            label={prefijo ? `${prefijo}${minusc(o.label)}` : o.label}
+            marcada={marcados.includes(o.value)}
+            onClick={() => alternar(o.value)}
+          />
+        ))}
+      </div>
+      {!verOtros && (
+        <button
+          type="button"
+          onClick={() => setVerOtros(true)}
+          className="mt-4 inline-flex min-h-[44px] items-center text-[13px] font-medium uppercase tracking-[0.14em] text-[#8a6d3f] underline-offset-4 hover:underline"
+        >
+          Otro tratamiento…
+        </button>
+      )}
+      <div className="sticky -bottom-5 mt-5 bg-white pb-5 pt-3 md:-bottom-8 md:pb-8">
+        <button
+          type="button"
+          disabled={!valores.length}
+          onClick={onSiguiente}
+          className="inline-flex min-h-[56px] w-full items-center justify-between gap-3 rounded-full bg-[#1c1a17] px-7 py-4 text-[15px] font-medium text-white transition-colors hover:bg-[#3d372f] disabled:opacity-40"
+        >
+          {marcados.length > 1 ? `Siguiente (${marcados.length} marcados)` : "Siguiente"} <ArrowRightIcon size={18} weight="regular" />
+        </button>
+      </div>
     </>
+  );
+}
+
+function Casilla({ label, marcada = false, sinMarca = false, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={sinMarca ? undefined : marcada}
+      className={`flex min-h-[60px] w-full items-center justify-between gap-4 border px-5 py-4 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b89968] ${
+        marcada ? "border-[#b89968] bg-[#b89968]/[0.12]" : "border-[#1c1a17]/[0.18] hover:border-[#1c1a17]/40 hover:bg-[#1c1a17]/[0.03]"
+      }`}
+    >
+      <span className="text-[17px] font-normal text-[#1c1a17]">{label}</span>
+      {sinMarca ? (
+        <ArrowRightIcon size={18} className="shrink-0 text-[#8a6d3f]" />
+      ) : (
+        <span aria-hidden className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${marcada ? "border-[#b89968] bg-[#b89968]" : "border-[#1c1a17]/30"}`}>
+          {marcada && <CheckIcon size={14} weight="bold" className="text-[#1c1a17]" />}
+        </span>
+      )}
+    </button>
   );
 }
 
@@ -334,16 +403,16 @@ function Monto({ valor, onCambiar, onSiguiente, alternativa }) {
   );
 }
 
-function Resumen({ r, vino, irA, onGuardar, pending, error, avisarFalto, setAvisarFalto }) {
+function Resumen({ r, esValoracion, vino, irA, onGuardar, pending, error, avisarFalto, setAvisarFalto }) {
   const filas = [
     { paso: "estado", pregunta: "¿Vino?", respuesta: { asistio: "Sí, vino", no_asistio: "No vino", cancelada: "Canceló" }[r.estado] },
     ...(vino
       ? [
-          { paso: "cotizado", pregunta: "Cotizado", respuesta: r.cotizado === NADA ? "Nada, sólo se valoró" : labelDe(TRATAMIENTOS, r.cotizado) },
-          ...(r.cotizado !== NADA
+          { paso: "cotizado", pregunta: esValoracion ? "Valoración de" : "Cotizado", respuesta: sinEspeciales(r.cotizado).length ? nombres(r.cotizado) : "Nada en especial" },
+          ...(sinEspeciales(r.cotizado).length
             ? [{ paso: "cotizadoMonto", pregunta: "Presupuesto", respuesta: r.cotizadoMonto ? formatMoney(r.cotizadoMonto) : "Sin presupuesto" }]
             : []),
-          { paso: "realizado", pregunta: "Se hizo hoy", respuesta: r.realizado === SOLO_VALORACION ? "Sólo la valoración" : labelDe(TRATAMIENTOS, r.realizado) },
+          { paso: "realizado", pregunta: "Se hizo hoy", respuesta: sinEspeciales(r.realizado).length ? nombres(r.realizado) : textoSoloValoracion(r) },
           { paso: "pagadoMonto", pregunta: "Pagó hoy", respuesta: r.pagadoMonto ? formatMoney(r.pagadoMonto) : "Nada" },
         ]
       : []),

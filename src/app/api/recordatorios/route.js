@@ -94,7 +94,8 @@ async function seguimientos(admin) {
     .from("citas")
     .select("id, inicio, cotizado, realizado, pagado_monto, seguimiento_enviados, paciente_id, paciente:pacientes(id, nombre, whatsapp, etiquetas)")
     .eq("estado", "asistio")
-    .not("cotizado", "is", null)
+    // Con monto: "cotizado" sin monto sólo dice de qué fue la valoración
+    .gt("cotizado_monto", 0)
     .eq("seguimiento_cerrado", false)
     .lt("seguimiento_enviados", SEGUIMIENTO_DIAS.length)
     .gte("inicio", rangoDelDia(sumarDias(hoy, -SEGUIMIENTO_MAX_DIAS)).desde)
