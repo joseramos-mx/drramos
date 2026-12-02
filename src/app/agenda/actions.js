@@ -1,5 +1,6 @@
 "use server";
 
+import { pagoTratamiento } from "../../lib/pago";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/utils/supabase/server";
@@ -303,7 +304,7 @@ export async function cerrarCitaAction(_prev, formData) {
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)
-    .select("paciente_id")
+    .select("paciente_id, tipo, realizado, pagado_monto")
     .single();
   if (error) return { error: error.message };
 
@@ -323,7 +324,7 @@ export async function cerrarCitaAction(_prev, formData) {
   }
 
   // Si el paciente vino del formulario, su lead avanza en el embudo del CRM.
-  if (asistio && pagadoMonto > 0) {
+  if (asistio && pagoTratamiento(cita)) {
     const { data: p } = await supabase
       .from("pacientes").select("lead_id").eq("id", cita.paciente_id).single();
     if (p?.lead_id) {

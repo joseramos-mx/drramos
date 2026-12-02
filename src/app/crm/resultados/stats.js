@@ -4,10 +4,13 @@
  *
  * Reglas de suma (acordadas con el dueño):
  *  - Dinero que entró = SÓLO `pagado_monto`. Nunca cotizado + pagado.
+ *  - "Pagaron" = pagó un tratamiento o anticipo; sólo los $500 de la valoración no cuenta.
  *  - Presupuesto = la cotización MÁS RECIENTE por paciente y
  *    tratamiento, no la suma de todas las citas: en tratamientos de
  *    varias citas la cotización se puede repetir.
  */
+
+import { pagoTratamiento } from "../../../lib/pago";
 
 const DIA = 24 * 60 * 60 * 1000;
 
@@ -40,20 +43,25 @@ const num = (x) => Number(x) || 0;
 
 /**
  * Presupuesto vigente: por cada paciente y tratamiento, el monto de su
- * cotización más reciente. Devuelve [{paciente, tratamiento, monto, fecha}].
+ * cotización más reciente. Un presupuesto de varios trabajos ("coronas+implantes")
+ * se cuenta una sola vez y reemplaza a los anteriores de esos mismos trabajos.
+ * Devuelve [{paciente, tratamiento, tratamientos, monto, fecha}].
  */
 export function cotizacionesVigentes(citas) {
-  const ultima = new Map();
-  for (const c of citas) {
+  const porPaciente = new Map();
+  for (const c of [...citas].sort((a, b) => (a.inicio < b.inicio ? -1 : 1))) {
     if (c.estado !== "asistio" || !(num(c.cotizado_monto) > 0)) continue;
-    const trat = c.cotizado?.[0] || "otro";
-    const key = `${c.paciente?.id}|${trat}`;
-    const prev = ultima.get(key);
-    if (!prev || c.inicio > prev.fecha) {
-      ultima.set(key, { paciente: c.paciente, tratamiento: trat, monto: num(c.cotizado_monto), fecha: c.inicio });
-    }
+    const trats = c.cotizado?.length ? [...new Set(c.cotizado)].sort() : ["otro"];
+    const pid = c.paciente?.id;
+    const previas = porPaciente.get(pid) || [];
+    // Repitió parte de un presupuesto más grande (ya está contado ahí)
+    if (previas.some((p) => trats.length < p.tratamientos.length && trats.every((t) => p.tratamientos.includes(t)))) continue;
+    porPaciente.set(pid, [
+      ...previas.filter((p) => !p.tratamientos.some((t) => trats.includes(t))),
+      { paciente: c.paciente, tratamiento: trats.join("+"), tratamientos: trats, monto: num(c.cotizado_monto), fecha: c.inicio },
+    ]);
   }
-  return [...ultima.values()];
+  return [...porPaciente.values()].flat();
 }
 
 /**
@@ -73,6 +81,7 @@ export function calcularResultados(citas, rango, ahora = new Date().toISOString(
   let noVino = 0;
   let cancelo = 0;
   let cobrado = 0;
+  let cobradoTratamiento = 0;
 
   for (const c of delPeriodo) {
     const pid = c.paciente?.id;
@@ -84,8 +93,11 @@ export function calcularResultados(citas, rango, ahora = new Date().toISOString(
     vinieron.add(pid);
     if (num(c.cotizado_monto) > 0) conPresupuesto.add(pid);
     if (num(c.pagado_monto) > 0) {
-      pagaron.add(pid);
       cobrado += num(c.pagado_monto);
+      if (pagoTratamiento(c)) {
+        pagaron.add(pid);
+        cobradoTratamiento += num(c.pagado_monto);
+      }
     }
   }
 
@@ -100,7 +112,7 @@ export function calcularResultados(citas, rango, ahora = new Date().toISOString(
     f.pacientes.add(c.paciente?.id);
     if (c.estado === "asistio") f.vinieron.add(c.paciente?.id);
     if (num(c.pagado_monto) > 0 && c.estado === "asistio") {
-      f.pagaron.add(c.paciente?.id);
+      if (pagoTratamiento(c)) f.pagaron.add(c.paciente?.id);
       f.cobrado += num(c.pagado_monto);
     }
   }
@@ -108,13 +120,14 @@ export function calcularResultados(citas, rango, ahora = new Date().toISOString(
 
   // ── Por tratamiento ──────────────────────────────────────────
   const porTratamiento = {};
-  const ft = (t) => (porTratamiento[t] ??= { cotizados: 0, presupuestado: 0, realizados: 0 });
+  const ft = (t) => (porTratamiento[t] ??= { valorados: new Set(), cotizados: 0, presupuestado: 0, realizados: 0 });
   for (const v of vigentesPeriodo) {
     ft(v.tratamiento).cotizados++;
     ft(v.tratamiento).presupuestado += v.monto;
   }
   for (const c of delPeriodo) {
     if (c.estado !== "asistio") continue;
+    for (const t of c.cotizado || []) ft(t).valorados.add(c.paciente?.id);
     for (const t of c.realizado || []) ft(t).realizados++;
   }
 
@@ -131,7 +144,7 @@ export function calcularResultados(citas, rango, ahora = new Date().toISOString(
 
   // Presupuestos que nunca se pagaron: seguimiento.
   const pagoAlgunaVez = new Set(
-    citas.filter((c) => c.estado === "asistio" && num(c.pagado_monto) > 0).map((c) => c.paciente?.id)
+    citas.filter((c) => c.estado === "asistio" && pagoTratamiento(c)).map((c) => c.paciente?.id)
   );
   const porPensar = cotizacionesVigentes(citas)
     .filter((v) => !pagoAlgunaVez.has(v.paciente?.id))
@@ -149,7 +162,7 @@ export function calcularResultados(citas, rango, ahora = new Date().toISOString(
     },
     cobrado,
     presupuestado,
-    ticketPromedio: pagaron.size ? cobrado / pagaron.size : 0,
+    ticketPromedio: pagaron.size ? cobradoTratamiento / pagaron.size : 0,
     porOrigen: Object.entries(porOrigen)
       .map(([origen, f]) => ({
         origen,
@@ -161,8 +174,8 @@ export function calcularResultados(citas, rango, ahora = new Date().toISOString(
       }))
       .sort((a, b) => b.cobrado - a.cobrado || b.pacientes - a.pacientes),
     porTratamiento: Object.entries(porTratamiento)
-      .map(([tratamiento, f]) => ({ tratamiento, ...f }))
-      .sort((a, b) => b.presupuestado - a.presupuestado),
+      .map(([tratamiento, f]) => ({ tratamiento, ...f, valorados: f.valorados.size }))
+      .sort((a, b) => b.presupuestado - a.presupuestado || b.valorados - a.valorados),
     sinCerrar,
     porPensar,
   };
