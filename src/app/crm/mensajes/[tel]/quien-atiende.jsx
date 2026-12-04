@@ -12,7 +12,7 @@ const hora = (d) => new Date(d).toLocaleTimeString("es-MX", { hour: "numeric", m
  * Si ella lo toma (o le escribe), es suyo 8 h; luego vuelve solo al asistente.
  * Con el asistente apagado, siempre contesta ella.
  */
-export default function QuienAtiende({ pacienteId, atiende, desde, modo }) {
+export default function QuienAtiende({ pacienteId, atiende, desde, modo, general = modo }) {
   const [, start] = useTransition();
   const [actual, setActual] = useOptimistic({ atiende, desde });
   const cambiar = (quien) =>
@@ -25,7 +25,7 @@ export default function QuienAtiende({ pacienteId, atiende, desde, modo }) {
     return (
       <div className="flex items-center gap-3 bg-[#fbf3e3] px-4 py-2 text-[15px] text-[#5e4a26]">
         <UserIcon size={22} weight="fill" className="shrink-0" />
-        <span className="min-w-0 flex-1 font-semibold">Contestas tú (asistente apagado)</span>
+        <span className="min-w-0 flex-1 font-semibold">{general === "apagado" ? "Contestas tú (asistente apagado)" : "Contestas tú (el asistente no atiende este chat)"}</span>
       </div>
     );
   }

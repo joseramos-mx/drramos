@@ -35,7 +35,7 @@ import { diasCerrados, disponibilidad, pasarAHumano, textoAlPasar } from "@/lib/
 import { textosEfectivos } from "@/lib/asistente/respuestas";
 import { atenderMenu } from "@/lib/menu";
 import { SLOT_MIN, abiertoAhora, esFechaValida, formatFechaLarga, formatHora, hoyDurango, isoDesde, minutosDelDia, sumarDias } from "@/app/agenda/lib";
-import { modoPara } from "@/lib/asistente/modo";
+import { modoDe } from "@/lib/asistente/modo";
 
 const MAX_CAMBIOS = 2;
 const PRIMEROS_DIAS = 2; // la primera lista de días es corta
@@ -172,15 +172,24 @@ const anotar = (notas, texto) => [notas, texto].filter(Boolean).join(" · ").sli
 export const yaRespondio = (admin, pacienteId) =>
   admin.from("citas").update({ aviso_bloqueo_en: null }).in("paciente_id", [].concat(pacienteId)).not("aviso_bloqueo_en", "is", null);
 
-/** Botones para una cita (los manda también el asistente cuando el paciente pregunta por su cita). */
-export async function enviarMenuCita(admin, telefono, paciente, cita) {
-  const texto = `Su cita es el ${cuando(cita.inicio)}. ¿Qué desea hacer?`;
+/** Primer nombre del paciente para saludar ("" si sólo tenemos el nombre automático "WhatsApp …"). */
+const primerNombre = (p) => (p?.nombre && !/^WhatsApp /.test(p.nombre) ? p.nombre.trim().split(/\s+/)[0] : "");
+
+/**
+ * Botones para una cita (los manda también el asistente cuando el paciente pregunta por su cita
+ * o escribe "Hola" teniendo cita próxima). Confirmo · Cambiar · Cancelar; "Hablar con alguien"
+ * va en los menús siguientes y el paciente siempre puede escribir.
+ */
+export async function enviarMenuCita(admin, telefono, paciente, cita, { saludar = true } = {}) {
+  const nombre = primerNombre(paciente);
+  const saludo = saludar ? `Hola${nombre ? ` ${nombre}` : ""}, s` : "S";
+  const texto = `${saludo}u cita es el ${cuando(cita.inicio)}. ¿Qué desea hacer?`;
   const envio = await enviarBotones(telefono, texto, [
+    { id: idBoton("confirmar", cita.id), titulo: "Confirmo mi cita" },
     { id: idBoton("cambiar", cita.id), titulo: "Cambiar mi cita" },
     { id: idBoton("cancelar", cita.id), titulo: "Cancelar mi cita" },
-    { id: idBoton("hablar", cita.id), titulo: "Hablar con alguien" },
   ]);
-  await guardarSalida(admin, telefono, paciente.id, envio, `${texto}\n[Botones: Cambiar mi cita · Cancelar mi cita · Hablar con alguien]`);
+  await guardarSalida(admin, telefono, paciente.id, envio, `${texto}\n[Botones: Confirmo mi cita · Cambiar mi cita · Cancelar mi cita]`);
   return envio;
 }
 
@@ -259,7 +268,10 @@ async function atenderCitaAnterior(admin, telefono, paciente, nombre, b) {
     .in("paciente_id", idsDe(paciente))
     .maybeSingle();
   if (!previa) {
-    if (b.accion === "nueva") await pasar(admin, telefono, paciente, "Quiere agendar su siguiente cita");
+    // Botones de una plantilla sin cita (p. ej. "Ya no, gracias" de la invitación a agendar)
+    if (b.accion === "presupuesto_no") await decir(admin, telefono, paciente.id, "Entendido, gracias por avisarnos. Aquí estamos cuando guste 😊");
+    else if (b.accion === "presupuesto_si") await pasar(admin, telefono, paciente, "Quiere agendar", "¡Con gusto! La asistente del Dr. Felipe le escribe en un momento para agendar 😊");
+    else if (b.accion === "nueva") await pasar(admin, telefono, paciente, "Quiere agendar su siguiente cita");
     else await decir(admin, telefono, paciente.id, "No encontré esa cita. Si quiere agendar, con gusto le ayudo por aquí 😊");
     return true;
   }
@@ -279,8 +291,7 @@ async function atenderCitaAnterior(admin, telefono, paciente, nombre, b) {
   // Reagendar: sólo si ya no tiene otra cita próxima
   const proxima = await citaDel(admin, paciente, null);
   if (proxima) {
-    await decir(admin, telefono, paciente.id, `Ya tiene cita el ${cuando(proxima.inicio)} 😊`);
-    await enviarMenuCita(admin, telefono, paciente, proxima);
+    await enviarMenuCita(admin, telefono, paciente, proxima, { saludar: false });
     return true;
   }
   // Faltó, se canceló, o ya vino (seguimiento después de su consulta: "Agendar mi cita")
@@ -358,7 +369,7 @@ const HUMANO_HORAS = 8; // igual que en el asistente: si ella escribió/tomó el
  */
 async function contestaSolo(admin, telefono) {
   const { data: config } = await admin.from("asistente_config").select("modo").eq("id", 1).maybeSingle();
-  return modoPara(config?.modo, telefono) === "automatico";
+  return (await modoDe(admin, config?.modo, telefono)) === "automatico";
 }
 
 /** Sin contestar: deja anotado lo que el paciente eligió (ella decide qué hacer). */
