@@ -35,7 +35,7 @@ import { diasCerrados, disponibilidad, pasarAHumano, textoAlPasar } from "@/lib/
 import { textosEfectivos } from "@/lib/asistente/respuestas";
 import { atenderMenu } from "@/lib/menu";
 import { SLOT_MIN, abiertoAhora, esFechaValida, formatFechaLarga, formatHora, hoyDurango, isoDesde, minutosDelDia, sumarDias } from "@/app/agenda/lib";
-import { modoPara } from "@/lib/asistente/modo";
+import { modoDe } from "@/lib/asistente/modo";
 
 const MAX_CAMBIOS = 2;
 const PRIMEROS_DIAS = 2; // la primera lista de días es corta
@@ -369,7 +369,7 @@ const HUMANO_HORAS = 8; // igual que en el asistente: si ella escribió/tomó el
  */
 async function contestaSolo(admin, telefono) {
   const { data: config } = await admin.from("asistente_config").select("modo").eq("id", 1).maybeSingle();
-  return modoPara(config?.modo, telefono) === "automatico";
+  return (await modoDe(admin, config?.modo, telefono)) === "automatico";
 }
 
 /** Sin contestar: deja anotado lo que el paciente eligió (ella decide qué hacer). */

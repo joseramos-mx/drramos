@@ -5,7 +5,7 @@ import { codigoEnMensaje } from "../../crm/resultados/fuentes";
 import { bajarMedia } from "@/lib/whatsapp";
 import { avisarMensajeNuevo, guardarMedia, supabaseServicio } from "@/lib/mensajes-servidor";
 import { atenderConAsistente } from "@/lib/asistente";
-import { modoPara } from "@/lib/asistente/modo";
+import { modoDe } from "@/lib/asistente/modo";
 import { atenderBotonCita, leerBoton } from "@/lib/mi-cita";
 import { atenderMenu, leerMenu, seContestaSola } from "@/lib/menu";
 
@@ -151,8 +151,8 @@ export async function POST(request) {
         : { data: null };
       const loLlevaElla =
         p?.atiende === "humano" && p.atiende_desde && Date.now() - new Date(p.atiende_desde).getTime() < 8 * 3600 * 1000;
-      // Los teléfonos de prueba siempre tienen "Contesta solo"
-      const modoTel = process.env.ANTHROPIC_API_KEY ? modoPara(modo, telefono) : modo;
+      // Teléfonos de prueba: siempre "Contesta solo". Con ASISTENTE_ANUNCIOS: sólo quien llegó de esos anuncios
+      const modoTel = process.env.ANTHROPIC_API_KEY ? await modoDe(supabase, modo, telefono) : modo;
       if (menu && modoTel === "automatico" && !loLlevaElla) {
         after(() => atenderMenu(supabaseServicio(), telefono, pacienteId, menu).catch((e) => console.error("[menu]", e)));
       } else if (modoTel !== "apagado" && !loLlevaElla) {

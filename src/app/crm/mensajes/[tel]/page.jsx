@@ -9,7 +9,7 @@ import Chat from "./chat";
 import Responder from "./responder";
 import { plantillasV2 } from "../plantillas";
 import QuienAtiende from "./quien-atiende";
-import { modoPara } from "@/lib/asistente/modo";
+import { modoDe } from "@/lib/asistente/modo";
 import YaQuedo from "./ya-quedo";
 import { esperaRespuesta } from "../lib";
 
@@ -58,7 +58,7 @@ export default async function ConversacionPage({ params }) {
   const abierta = ventanaAbierta(ultimaEntrada);
   const nombre = paciente?.nombre || `WhatsApp ${telefono.slice(-10)}`;
   // Los teléfonos de prueba (ASISTENTE_TELEFONOS_PRUEBA) se ven como "Contesta solo": así sale "Devolver al asistente"
-  const modo = modoPara(config?.modo, telefono);
+  const modo = await modoDe(supabase, config?.modo, telefono);
   // Lo lleva ella si lo tomó (o le pasaron el caso) hace menos de 8 h
   // Cualquier ficha con ese número cuenta (si está repetido, ella pudo tomarlo en otra)
   const tomas = (fichas || []).filter((f) => f.atiende === "humano" && f.atiende_desde && Date.now() - new Date(f.atiende_desde).getTime() < 8 * 3600 * 1000);
@@ -81,7 +81,7 @@ export default async function ConversacionPage({ params }) {
           volver="/crm/mensajes"
           agendarHref={paciente ? `/agenda?paciente=${paciente.id}` : null}
         />
-        {paciente && <QuienAtiende key={`${atiende}-${modo}`} pacienteId={paciente.id} atiende={atiende} desde={atiendeDesde} modo={modo} />}
+        {paciente && <QuienAtiende key={`${atiende}-${modo}`} pacienteId={paciente.id} atiende={atiende} desde={atiendeDesde} modo={modo} general={config?.modo || "apagado"} />}
       </div>
       <div className="flex flex-1 flex-col px-3">
         <Chat mensajes={mensajes || []} />
