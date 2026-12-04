@@ -151,7 +151,7 @@ export default function PrivacidadPage() {
 
         <Section title="6. Herramientas de medición de terceros">
           <p>
-            Esta página utiliza dos herramientas de medición:
+            Este sitio utiliza las siguientes herramientas de medición:
           </p>
           <ul>
             <li>
@@ -173,6 +173,12 @@ export default function PrivacidadPage() {
               enmascaramiento de contenido sensible, por lo que los campos
               de texto del formulario (nombre y WhatsApp) se ocultan en las
               grabaciones.
+            </li>
+            <li>
+              <strong>Google Ads.</strong> En la página principal se utiliza
+              para contar cuántas visitas que llegan por un anuncio de Google
+              tocan un botón de WhatsApp. No se envían a Google su nombre, su
+              teléfono ni el contenido de su mensaje.
             </li>
           </ul>
           <p>
