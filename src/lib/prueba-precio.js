@@ -8,6 +8,8 @@
  * Resultados compara cuántos de cada grupo agendan, vienen y pagan.
  * PRUEBA_PRECIO_DESDE (AAAA-MM-DD) cambia el inicio; "no" la apaga.
  */
+
+import { pagoTratamiento } from "./pago";
 export const PRUEBA_PRECIO_DESDE = process.env.PRUEBA_PRECIO_DESDE || "2026-11-23";
 
 export const pruebaActiva = () => /^\d{4}-\d{2}-\d{2}$/.test(PRUEBA_PRECIO_DESDE);
@@ -39,7 +41,7 @@ export function resultadosPruebaPrecio(pacientes, citas) {
     if (!id) continue;
     conCita.add(id);
     if (c.estado === "asistio") vino.add(id);
-    if (c.estado === "asistio" && Number(c.pagado_monto) > 0) pago.add(id);
+    if (c.estado === "asistio" && pagoTratamiento(c)) pago.add(id);
   }
   const grupos = { dice: { escribieron: 0, agendaron: 0, vinieron: 0, pagaron: 0 }, pregunta: { escribieron: 0, agendaron: 0, vinieron: 0, pagaron: 0 } };
   for (const p of pacientes || []) {

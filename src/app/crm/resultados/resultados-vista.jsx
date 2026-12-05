@@ -94,7 +94,7 @@ export default function ResultadosVista({ r, anuncios, filasFuentes = [], fuente
           ])}
         />
         <p className="mt-3 font-[family-name:var(--font-albert)] text-[13px] text-white/65">
-          Retorno = cobrado ÷ gasto. 3× significa que por cada $1 regresaron $3. El gasto de Meta llega solo; el de las
+          &quot;Pagaron&quot; = pagó un tratamiento o anticipo (sólo la valoración no cuenta). Retorno = cobrado ÷ gasto. 3× significa que por cada $1 regresaron $3. El gasto de Meta llega solo; el de las
           demás fuentes de paga se anota abajo cada mes.
         </p>
       </Seccion>
@@ -105,10 +105,11 @@ export default function ResultadosVista({ r, anuncios, filasFuentes = [], fuente
       {/* Por tratamiento */}
       <Seccion titulo="Tratamientos">
         <Tabla
-          vacio="Todavía no hay presupuestos en este periodo."
-          columnas={["Tratamiento", "Cotizados", "Presupuestado", "Realizados"]}
+          vacio="Todavía no hay valoraciones ni presupuestos en este periodo."
+          columnas={["Tratamiento", "Valorados", "Cotizados", "Presupuestado", "Realizados"]}
           filas={r.porTratamiento.map((t) => [
-            labelDe(TRATAMIENTOS, t.tratamiento),
+            nombreTratamientos(t.tratamiento),
+            t.valorados || "—",
             t.cotizados,
             formatMoney(t.presupuestado),
             t.realizados,
@@ -124,7 +125,7 @@ export default function ResultadosVista({ r, anuncios, filasFuentes = [], fuente
             items={r.porPensar.slice(0, 30).map((v) => ({
               key: `${v.paciente?.id}-${v.tratamiento}`,
               paciente: v.paciente,
-              detalle: `${labelDe(TRATAMIENTOS, v.tratamiento)} · ${formatMoney(v.monto)}`,
+              detalle: `${nombreTratamientos(v.tratamiento)} · ${formatMoney(v.monto)}`,
               fecha: v.fecha,
             }))}
           />
@@ -416,6 +417,9 @@ function Paso({ label, valor, tasa }) {
     </div>
   );
 }
+
+/** "coronas+implantes" → "Coronas + Implantes" */
+const nombreTratamientos = (t) => t.split("+").map((x) => labelDe(TRATAMIENTOS, x)).join(" + ");
 
 function Tabla({ columnas, filas, vacio }) {
   if (filas.length === 0) {
