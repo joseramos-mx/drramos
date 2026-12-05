@@ -9,7 +9,7 @@ import Contrasena from "./contrasena";
 import ReportarBoton from "../reportar-boton";
 
 /** Pantalla de Ajustes (la usa la app y la demo). */
-export default function Ajustes({ email, base = "/crm/mensajes", agendaHref, admin = false, modo = "apagado", libres = "aprobar", automaticos = {}, llave = null }) {
+export default function Ajustes({ email, base = "/crm/mensajes", agendaHref, admin = false, modo = "apagado", libres = "aprobar", automaticos = {}, llave = null, soloAnuncios = [] }) {
   const titulo = "px-5 pb-2 pt-6 text-[14px] font-semibold uppercase tracking-wide text-[#9a9388]";
   const fila = "flex h-16 items-center justify-between px-5 text-[17px] text-[#1c1a17] active:bg-[#f5f1ea]";
   return (
@@ -24,6 +24,11 @@ export default function Ajustes({ email, base = "/crm/mensajes", agendaHref, adm
           {llave.estado === "falta"
             ? "Falta la llave de Claude en Vercel. Mientras, todos los mensajes te llegan a ti."
             : `Su último intento falló (${new Date(llave.en).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Mexico_City" })}). Puede ser la llave de Claude o el saldo. Los mensajes te llegan a ti.`}
+        </p>
+      )}
+      {soloAnuncios.length > 0 && (
+        <p className="mx-5 mb-3 rounded-[16px] bg-[#f2efe9] px-4 py-3 text-[16px] leading-snug text-[#5b544a]">
+          Sólo atiende a quien llegó de {soloAnuncios.length === 1 ? "este anuncio" : "estos anuncios"}: {soloAnuncios.join(", ")}. A los demás les contestas tú.
         </p>
       )}
       <ModoAsistente modo={modo} libres={libres} demo={base !== "/crm/mensajes"} />

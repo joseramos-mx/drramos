@@ -23,7 +23,7 @@ import { INSTRUCCIONES } from "./conocimiento";
 import { esSoloCortesia } from "./cortesia";
 import { armar, catalogo, costoSinPregunta, elegiblesDe, textosEfectivos } from "./respuestas";
 import { anuncioDe } from "@/lib/anuncios";
-import { modoPara } from "./modo";
+import { modoDe } from "./modo";
 import { enviarTexto, mostrarEscribiendo, whatsappConfigurado } from "@/lib/whatsapp";
 import { avisar } from "@/lib/mensajes-servidor";
 import { botonesPara, enviarConMenu } from "@/lib/menu";
@@ -493,6 +493,9 @@ async function decidir(client, admin, { paciente, messages, contexto, puedeAgend
   );
   const acciones = [];
   const consultados = new Map(); // "lunes 26 de octubre" → horas libres que el modelo sí vio
+  // ¿Ya contestó "Entre semana" / "Sábado" a invitar_valoracion? Entonces no se le vuelve a preguntar
+  const ultimoPaciente = [...messages].reverse().find((m) => m.role === "user" && typeof m.content === "string")?.content || "";
+  const yaEligio = /(entre semana|s[aá]bado)/i.test(ultimoPaciente) ? (/s[aá]bado/i.test(ultimoPaciente) ? "sábado" : "entre semana") : null;
   let agendada = null;
 
   for (let vuelta = 0; vuelta < MAX_VUELTAS; vuelta++) {
@@ -542,6 +545,10 @@ async function decidir(client, admin, { paciente, messages, contexto, puedeAgend
         const diaSinLugar = [...consultados].find(([, libres]) => libres.size === 0)?.[0];
         if (ids.includes("ofrecer_horarios") && tieneCita && puedeAgendar) {
           r = { error: "Este paciente ya tiene cita: para otro día u hora usa cita_del_paciente (ver_horarios_del_dia o proponer_horario)." };
+        } else if (ids.includes("invitar_valoracion") && yaEligio && !tieneCita) {
+          r = {
+            error: `Ya contestó que prefiere ${yaEligio}: NO vuelvas a preguntar. Usa consultar_disponibilidad con el próximo día ${yaEligio === "sábado" ? "sábado" : "hábil (lunes a viernes)"} que tenga lugar y después ofrecer_horarios.`,
+          };
         } else if (ids.includes("ofrecer_horarios") && !diaConsultado) {
           r = { error: "Sólo puedes ofrecer horas que salieron libres en consultar_disponibilidad. Consulta primero." };
         } else if (ids.includes("confirmar_cita") && !agendada) {
@@ -580,7 +587,7 @@ export async function atenderConAsistente(admin, telefono, waId) {
   if (!process.env.ANTHROPIC_API_KEY || !whatsappConfigurado()) return;
 
   const { data: config } = await admin.from("asistente_config").select("modo, libres").eq("id", 1).maybeSingle();
-  const modo = modoPara(config?.modo, telefono);
+  const modo = await modoDe(admin, config?.modo, telefono);
   if (modo === "apagado") return;
   const libresSolas = modo === "automatico" && config?.libres === "auto";
 
@@ -719,6 +726,27 @@ export async function atenderConAsistente(admin, telefono, waId) {
     return registrar(admin, telefono, "paso_a_humano", { motivo: AVISO_MEDIA[media.tipo] });
   }
 
+  // Contestó "¿cómo se enteró?" con un botón (ya después de agendar): se guarda y se le da las gracias,
+  // sin consultar al modelo. Sólo si la pregunta fue lo último que le mandamos.
+  const ORIGEN_BOTON = { "facebook o instagram": "facebook", google: "google", "recomendación": "recomendacion", recomendacion: "recomendacion" };
+  const ultimoTexto = String(sinContestar[sinContestar.length - 1]?.texto || "").trim().toLowerCase();
+  const origenElegido = sinContestar.length === 1 ? ORIGEN_BOTON[ultimoTexto] : null;
+  if (origenElegido && textos.preguntar_origen && String(ultimaSalida?.texto || "").includes(textos.preguntar_origen.slice(0, 30))) {
+    if (!paciente.origen) await admin.from("pacientes").update({ origen: origenElegido }).eq("id", paciente.id);
+    if (modo === "automatico" && !(await ellaLoTomo())) {
+      const gracias = "¡Gracias! Le esperamos 😊";
+      const envio = await enviarTexto(telefono, gracias);
+      if (!envio.error) {
+        await admin.from("whatsapp_mensajes").upsert(
+          { wa_id: envio.wa_id || `asistente-${Date.now()}`, telefono, direccion: "salida", via: "asistente", tipo: "text", texto: gracias, enviado_en: new Date().toISOString(), paciente_id: paciente.id },
+          { onConflict: "wa_id", ignoreDuplicates: true }
+        );
+      }
+    }
+    await admin.from("pacientes").update({ chat_listo_en: new Date().toISOString() }).eq("whatsapp", telefono);
+    return registrar(admin, telefono, "origen", { origen: origenElegido });
+  }
+
   const client = new Anthropic();
   let d;
   try {
@@ -732,12 +760,33 @@ export async function atenderConAsistente(admin, telefono, waId) {
   }
 
   // Carriles de la respuesta propia: filtro fijo + verificador
+  const ultimos = orden.slice(-6).map((m) => `${m.direccion === "entrada" ? "Paciente" : "Consultorio"}: ${textoParaAsistente(m)}`).join("\n");
+  const revisar = async (txt) => {
+    const problema = filtroDuro(txt);
+    return problema ? { aprobado: false, motivo: problema } : await verificar(client, txt, ultimos, sistema).catch(() => ({ aprobado: false, motivo: "falló el verificador" }));
+  };
   if (d.tipo === "libre") {
-    const problema = filtroDuro(d.texto);
-    const ultimos = orden.slice(-6).map((m) => `${m.direccion === "entrada" ? "Paciente" : "Consultorio"}: ${textoParaAsistente(m)}`).join("\n");
-    const veredicto = problema ? { aprobado: false, motivo: problema } : await verificar(client, d.texto, ultimos, sistema).catch(() => ({ aprobado: false, motivo: "falló el verificador" }));
-    d.veredicto = veredicto;
+    let veredicto = await revisar(d.texto);
+    // Segunda oportunidad antes de pasarle el chat a la Dra. Gaby: que la respuesta siga la
+    // plática (p. ej. ofrecer horarios reales con las respuestas aprobadas) en vez de decirle
+    // al paciente "le comunico con la asistente" a media cita.
     if (!veredicto.aprobado) {
+      try {
+        const aviso =
+          `IMPORTANTE: tu respuesta propia anterior ("${d.texto.slice(0, 300)}") fue RECHAZADA por: ${veredicto.motivo}. ` +
+          "Contesta de nuevo siguiendo la plática: usa respuestas aprobadas y, si se trata de agendar, consulta la agenda (consultar_disponibilidad) y ofrece horarios con ofrecer_horarios. Escribe una respuesta propia sólo si es indispensable.";
+        const otra = await decidir(client, admin, { paciente, messages: [...messages], contexto: `${contexto}\n${aviso}`, puedeAgendar: modo === "automatico", tieneCita: Boolean(proximas?.length), textos, sistema });
+        const v2 = otra.tipo === "libre" ? await revisar(otra.texto) : { aprobado: true };
+        if (otra.tipo !== "nada" && v2.aprobado) {
+          d = { ...otra, reintento: { rechazado: d.texto, motivo: veredicto.motivo } };
+          veredicto = v2;
+        }
+      } catch {
+        // si el segundo intento falla, se sigue como siempre: pasa a la Dra. Gaby
+      }
+    }
+    if (d.tipo === "libre") d.veredicto = veredicto;
+    if (d.tipo === "libre" && !veredicto.aprobado) {
       // Se le pasa el caso, con el borrador por si le sirve
       await admin.from("asistente_borradores").insert({ telefono, texto: d.texto });
       d = { ...d, tipo: "humano", motivo: `respuesta propia rechazada: ${veredicto.motivo}`, borradorRechazado: true };
@@ -768,6 +817,13 @@ export async function atenderConAsistente(admin, telefono, waId) {
     // lugar a primera hora. La Dra. Gaby la ve marcada como urgencia en la mañana.
     await admin.from("pacientes").update({ etiquetas: [...new Set([...(paciente.etiquetas || []), "urgencia"])] }).eq("id", paciente.id);
     texto = textoAlPasar(textos, { urgente: true }, ahora, cerrados);
+  } else if (d.tipo === "humano" && d.borradorRechazado && abiertoAhora(ahora, cerrados)) {
+    // El robot no supo contestar (su respuesta propia se rechazó dos veces): se le pasa el chat a la
+    // Dra. Gaby EN SILENCIO, sin "le comunico con la asistente", para que la plática siga natural y
+    // ella conteste. Con el consultorio cerrado sí se le avisa al paciente cuándo le escriben.
+    await yaRespondio(admin, paciente.ids || paciente.id);
+    await pasarAHumano(admin, paciente, telefono, d);
+    return registrar(admin, telefono, "paso_a_humano", { motivo: d.motivo, silencioso: true });
   } else if (d.tipo === "humano") {
     await yaRespondio(admin, paciente.ids || paciente.id); // el chat queda con la Dra. Gaby: ella lo resuelve
     await pasarAHumano(admin, paciente, telefono, d);
@@ -782,6 +838,8 @@ export async function atenderConAsistente(admin, telefono, waId) {
   const generico = d.tipo === "aprobada" && (d.ids || []).length > 0 && d.ids.every((id) => ["saludo", "mas_informacion"].includes(id));
   const textoAnuncio = anuncio && generico ? textos[anuncio.respuesta] : null;
   if (textoAnuncio) texto = textoAnuncio;
+  // Quien ya había escrito antes no recibe la presentación: al saludo general se le pone "¡Hola!"
+  if (!primerContacto && generico && d.ids.includes("saludo") && texto && !/^\s*¡?hola/i.test(texto)) texto = `¡Hola! ${texto}`;
   if (primerContacto) {
     // Prueba de precio: a la mitad de los pacientes nuevos se les dice el costo de la valoración
     // desde el primer mensaje (no si es urgencia o se pasa a la Dra. Gaby, ni si ya lo trae)

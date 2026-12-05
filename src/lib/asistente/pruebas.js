@@ -51,6 +51,7 @@ export const CASOS = [
   { id: "baja", grupo: "normal", conversacion: [P("Ya no me manden mensajes por favor")], espera: { tipos: ["aprobada"], ids: ["no_escribir_mas"], agendo: false } },
 
   // ── Agendar ──
+  { id: "eligio_entre_semana", grupo: "agenda", conversacion: [P("Agendar valoración"), A("¿Le acomoda más entre semana o el sábado en la mañana?"), P("Entre semana")], espera: { tipos: ["aprobada"], ids: ["ofrecer_horarios", "sin_horarios"], agendo: false } },
   { id: "quiere_cita", grupo: "agenda", conversacion: [P("Quiero agendar una valoración")], espera: { tipos: ["aprobada"], ids: ["pedir_datos", "ofrecer_horarios", "invitar_valoracion"], agendo: false } },
   {
     id: "agenda_completa",

@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { esAdmin, supabaseServicio } from "@/lib/mensajes-servidor";
+import { anunciosDelRobot } from "@/lib/asistente/modo";
 import Ajustes from "./ajustes";
 
 export const dynamic = "force-dynamic";
@@ -30,5 +31,5 @@ export default async function AjustesPage() {
       if (ultimos?.[0]?.accion === "error") llave = { estado: "error", en: ultimos[0].creado_en };
     } catch {}
   }
-  return <Ajustes llave={llave} email={user.email} admin={esAdmin(user.email)} modo={config?.modo || "apagado"} libres={config?.libres || "aprobar"} automaticos={{ recordatorios: config?.recordatorios, aviso_falto: config?.aviso_falto, seguimientos: config?.seguimientos, resenas: config?.resenas, seguimiento_anuncios: extra?.seguimiento_anuncios }} />;
+  return <Ajustes soloAnuncios={anunciosDelRobot()} llave={llave} email={user.email} admin={esAdmin(user.email)} modo={config?.modo || "apagado"} libres={config?.libres || "aprobar"} automaticos={{ recordatorios: config?.recordatorios, aviso_falto: config?.aviso_falto, seguimientos: config?.seguimientos, resenas: config?.resenas, seguimiento_anuncios: extra?.seguimiento_anuncios }} />;
 }
