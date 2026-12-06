@@ -7,6 +7,7 @@ import { kpisAnuncios, leerAnunciosMeta, leerPorAnuncioMeta, tablaPorAnuncio } f
 import { gastoPorCanal, mesDe, tablaFuentes } from "./fuentes";
 import { embudoWhatsapp, sinContestar, tiemposRespuesta } from "./stats-whatsapp";
 import { resultadosPruebaPrecio } from "@/lib/prueba-precio";
+import { leerTodo } from "@/lib/leer-todo";
 
 export const dynamic = "force-dynamic";
 
@@ -67,12 +68,15 @@ export default async function ResultadosPage({ searchParams }) {
   // WhatsApp: quién escribió, en cuánto se le contestó y a quién no
   const hace30 = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
   const desdeMensajes = rango.desde && rango.desde < hace30 ? rango.desde : rango.desde ? hace30 : null;
-  let qMensajes = supabase
-    .from("whatsapp_mensajes")
-    .select("telefono, direccion, enviado_en, texto, paciente:pacientes(id, nombre, whatsapp)")
-    .order("enviado_en")
-    .limit(20000);
-  if (desdeMensajes) qMensajes = qMensajes.gte("enviado_en", desdeMensajes);
+  // De 1,000 en 1,000 (tope de Supabase), de lo nuevo a lo viejo
+  const qMensajes = leerTodo((a, b) => {
+    let q = supabase
+      .from("whatsapp_mensajes")
+      .select("telefono, direccion, enviado_en, texto, paciente:pacientes(id, nombre, whatsapp)")
+      .order("enviado_en", { ascending: false });
+    if (desdeMensajes) q = q.gte("enviado_en", desdeMensajes);
+    return q.range(a, b);
+  });
   const [{ data: contactos }, { data: mensajesWa }] = await Promise.all([
     supabase.from("pacientes").select("id, origen, whatsapp, primer_mensaje_en").not("primer_mensaje_en", "is", null),
     qMensajes,

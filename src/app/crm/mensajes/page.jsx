@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { leerTodo } from "@/lib/leer-todo";
 import { BarraInferior, BarraSuperior } from "./encabezado";
 import AlInstante from "./al-instante";
 import { buscar, conversaciones } from "./lib";
@@ -27,7 +28,9 @@ export default async function MensajesPage({ searchParams }) {
 
   const desde = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString();
   // Con el estado (¿llegó?); si la migración aún no corre, sin él
-  const leer = (campos) => supabase.from("whatsapp_mensajes").select(campos).gte("enviado_en", desde).order("enviado_en").limit(10000);
+  // De 1,000 en 1,000 (tope de Supabase); antes se quedaba con los 1,000 más viejos y no salían los chats nuevos
+  const leer = (campos) =>
+    leerTodo((a, b) => supabase.from("whatsapp_mensajes").select(campos).gte("enviado_en", desde).order("enviado_en", { ascending: false }).range(a, b), 10000);
   const base = "telefono, direccion, via, enviado_en, texto, tipo, paciente:pacientes(*)";
   let { data: mensajes, error } = await leer(`${base}, estado`);
   if (error) ({ data: mensajes, error } = await leer(base));
