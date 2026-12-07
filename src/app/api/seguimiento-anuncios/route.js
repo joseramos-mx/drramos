@@ -185,7 +185,7 @@ async function revisar(admin, tel, c, { ahora, hora }) {
  * llegó su información), la foto y el texto aprobado de ese tratamiento; si no, por qué el Dr. Felipe.
  */
 async function primerSeguimiento(admin, platica, nombre) {
-  const doctor = { texto: textoDoctor(nombre), imagen: imagenWhatsapp("A4-doctor.jpg") };
+  const doctor = { texto: textoDoctor(nombre), imagen: imagenWhatsapp("seguimiento-doctor.jpg") };
   const suyos = platica.filter((m) => m.direccion === "entrada").map((m) => m.texto || "").join(" ");
   const opcion = TRATAMIENTOS.find(([re]) => re.test(suyos))?.[1];
   if (!opcion) return doctor;
