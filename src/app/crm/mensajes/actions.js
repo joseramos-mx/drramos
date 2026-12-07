@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createClient as clienteSesion } from "@/utils/supabase/server";
 import { enviarArchivo, enviarImagen, enviarPlantilla, enviarTexto, ventanaAbierta } from "@/lib/whatsapp";
-import { normalizarTelefono } from "@/lib/telefono";
+import { normalizarTelefono, telefonoValido } from "@/lib/telefono";
 import { BUCKET, guardarMedia, supabaseServicio } from "@/lib/mensajes-servidor";
 import { ETIQUETAS } from "./lib";
 import { PLANTILLAS_SISTEMA, plantillasAMano, plantillasV2, rellenar, vigente } from "./plantillas";
@@ -174,7 +174,7 @@ export async function crearContactoAction(_prev, formData) {
   const nombre = String(formData.get("nombre") || "").trim().slice(0, 120);
   const telefono = normalizarTelefono(formData.get("telefono"));
   if (!nombre) return { error: "Escribe el nombre." };
-  if (!telefono || telefono.length !== 12) return { error: "Revisa el número: deben ser 10 dígitos." };
+  if (!telefonoValido(telefono)) return { error: "Revisa el número: 10 dígitos (o con su código si es de otro país, p. ej. +1 714 319 1473)." };
 
   const { supabase, user } = await sesion();
   if (!user) return { error: "Tu sesión expiró. Vuelve a entrar." };
@@ -533,8 +533,8 @@ export async function corregirPacienteAction(pacienteId, nombre, whatsapp, { jun
   const limpio = String(nombre || "").trim().replace(/\s+/g, " ");
   if (limpio.length < 2 || limpio.length > 80) return { error: "Escribe su nombre." };
   const digitos = String(whatsapp || "").replace(/\D+/g, "");
-  if (digitos.length !== 10 && !(digitos.length === 12 && digitos.startsWith("52")) && !(digitos.length === 13 && digitos.startsWith("521"))) {
-    return { error: "El número debe tener 10 dígitos, por ejemplo 618 123 4567." };
+  if (!telefonoValido(digitos)) {
+    return { error: "El número debe tener 10 dígitos, por ejemplo 618 123 4567 (si es de otro país, con su código: +1 714 319 1473)." };
   }
   const tel = normalizarTelefono(digitos);
 

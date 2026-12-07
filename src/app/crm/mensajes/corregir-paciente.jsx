@@ -3,12 +3,10 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { corregirPacienteAction } from "./actions";
+import { telefonoBonito } from "@/lib/telefono";
 
-/** Número como se escribe: 618 123 4567 (sin el 52). */
-const bonito = (tel) => {
-  const d = String(tel || "").replace(/\D+/g, "").slice(-10);
-  return d.length === 10 ? `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}` : d;
-};
+/** Número como se escribe: 618 123 4567 (sin el 52); extranjeros con su código (+1 714 …). */
+const bonito = (tel) => telefonoBonito(tel);
 
 /**
  * Formulario para corregir el nombre o el número de un paciente (chat ⋮ y Agenda).
