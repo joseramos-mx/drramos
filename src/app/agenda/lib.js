@@ -85,11 +85,11 @@ export function tonoDeCita(cita) {
 }
 
 /**
- * Comida del doctor (1 a 4 p.m.). El asistente y los botones de "Mi cita"
+ * Cerrado a mediodía / comida del doctor (2 a 4 p.m.; Dra. Gaby, 2026-12-07). El asistente y los botones de "Mi cita"
  * NUNCA ofrecen este horario; la Dra. Gaby sí puede agendar ahí a mano
  * (pacientes de tratamiento que ella decida).
  */
-export const COMIDA = { desde: 13 * 60, hasta: 16 * 60 };
+export const COMIDA = { desde: 14 * 60, hasta: 16 * 60 };
 
 /** Horas en que no le suena el celular a la Dra. Gaby (21:00 a 8:00); a las 9 le llega un resumen. */
 export const DESCANSO = { desde: 21 * 60, hasta: 8 * 60 };
@@ -104,7 +104,7 @@ const minutosAhora = (now = new Date()) => {
  * en minutos. Un bloqueo de todo el día cubre el horario completo.
  */
 export function bloqueosDelDia(bloqueos, fecha) {
-  const h = horarioDelDia(fecha) || { abre: 9 * 60, cierra: 14 * 60 };
+  const h = horarioDelDia(fecha) || { abre: 10 * 60, cierra: 14 * 60 };
   return (bloqueos || [])
     .filter((b) => b.desde_fecha <= fecha && b.hasta_fecha >= fecha)
     .map((b) => {
@@ -155,15 +155,15 @@ export function proximaApertura(now = new Date(), cerrados = new Set()) {
     const texto = i === 0 ? "hoy" : i === 1 ? "mañana" : i < 7 ? `el ${dia}` : `el ${formatFechaLarga(fecha)}`;
     return { fecha, texto, hora: formatHora(h.abre) };
   }
-  return { fecha: sumarDias(hoy, 1), texto: "mañana", hora: "9:00" };
+  return { fecha: sumarDias(hoy, 1), texto: "mañana", hora: "10:00" };
 }
 
-// Horario de atención (de la landing): L-V 9-20 (Dra. Gaby, 2026-11-18), sáb 9-14, dom cerrado.
+// Horario real (Dra. Gaby, 2026-12-07): L-V 10-14 y 16-20 (la pausa es COMIDA), sáb 10-14, dom cerrado.
 export function horarioDelDia(fecha) {
   const dow = diaSemana(fecha);
   if (dow === 0) return null;
-  if (dow === 6) return { abre: 9 * 60, cierra: 14 * 60 };
-  return { abre: 9 * 60, cierra: 20 * 60 };
+  if (dow === 6) return { abre: 10 * 60, cierra: 14 * 60 };
+  return { abre: 10 * 60, cierra: 20 * 60 };
 }
 
 export const SLOT_MIN = 30;

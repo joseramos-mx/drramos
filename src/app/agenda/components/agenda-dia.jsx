@@ -70,7 +70,7 @@ export default function AgendaDia({ fecha, citas: todasLasCitas, pendientes, pre
 
   const horario = horarioDelDia(fecha);
   // El rango visible cubre el horario y cualquier cita fuera de él (urgencias).
-  let abre = horario?.abre ?? 9 * 60;
+  let abre = horario?.abre ?? 10 * 60;
   let cierra = horario?.cierra ?? 14 * 60;
   for (const c of citas) {
     abre = Math.min(abre, Math.floor(minutosDelDia(c.inicio) / SLOT_MIN) * SLOT_MIN);

@@ -388,7 +388,7 @@ async function anotarSinContestar(admin, paciente, b) {
  * Con el asistente sin "Contesta solo" (o si ella lleva el chat): el paciente SIEMPRE recibe
  * una respuesta corta y amable, pero los cambios los hace ella. Confirmar → "¡Gracias, le
  * esperamos…!"; "Ya no, gracias" → se agradece; lo demás (cambiar, cancelar, dudas) → "la
- * asistente le escribe en un momento" (o "mañana a partir de las 9:00" si está cerrado) y a
+ * asistente le escribe en un momento" (o "mañana a partir de las 10:00" si está cerrado) y a
  * ella le llega el chat como "Para ti".
  */
 async function contestarLoBasico(admin, telefono, paciente, nombre, b) {
@@ -420,7 +420,7 @@ async function contestarLoBasico(admin, telefono, paciente, nombre, b) {
   };
   const [motivo, texto] = frases[b.accion] || [`Tocó "${TITULOS[b.accion]?.[0] || "una opción de su cita"}"`, null];
   // pasar(): el chat queda con ella ("Para ti"), le suena el aviso y el paciente recibe la frase
-  // (con el consultorio cerrado, la aprobada "le escribe mañana a partir de las 9:00")
+  // (con el consultorio cerrado, la aprobada "le escribe mañana a partir de las 10:00")
   await pasar(admin, telefono, paciente, `${motivo} (${nombre})`, abierto ? texto : null);
   return true;
 }
