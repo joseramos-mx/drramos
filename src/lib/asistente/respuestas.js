@@ -14,7 +14,7 @@ export const RESPUESTAS = {
     "¿En qué le puedo ayudar?",
   ubicacion:
     "Estamos en Gómez Palacio 501 Pte., Zona Centro, dentro de Central Médica Santa Ana. Estacionamiento gratis 📍 https://g.page/r/Cetfn6-lbzR1EBM",
-  horario: "Atendemos de lunes a viernes de 9:00 a 20:00 y sábados de 9:00 a 14:00. Los domingos está cerrado.",
+  horario: "Atendemos de lunes a viernes de 10:00 a 14:00 y de 16:00 a 20:00, y sábados de 10:00 a 14:00. Los domingos está cerrado.",
   estacionamiento:
     "Sí, contamos con estacionamiento gratuito para pacientes en consulta. Está en la esquina de Gómez Palacio y Victoria.",
   pagos:
@@ -95,7 +95,7 @@ export const RESPUESTAS = {
   pasar_urgencia:
     "Le comunico de inmediato con la asistente del Dr. Felipe para atenderle 🙏 Si es muy urgente, puede llamar al 618 568 0916.",
   pasar_dra_gaby_cerrado:
-    "Ya le dejé su mensaje a la asistente del Dr. Felipe 🙏 En este momento el consultorio está cerrado; ella le escribe {dia} a partir de las 9:00.",
+    "Ya le dejé su mensaje a la asistente del Dr. Felipe 🙏 En este momento el consultorio está cerrado; ella le escribe {dia} a partir de las 10:00.",
   // ── Primer mensaje según el anuncio de Meta que tocó (lo agrega el sistema, ver src/lib/anuncios.js) ──
   anuncio_a1:
     "En su valoración, el Dr. Felipe revisa su caso, le explica sus opciones y le arma un presupuesto a su medida. ¿Le agendo?",
@@ -106,7 +106,7 @@ export const RESPUESTAS = {
   anuncio_a4:
     "El Dr. Felipe es autor del libro «El Arte de Hacer Dientes», fundador de la licenciatura en Médico Cirujano Odontólogo de la UNES y tiene más de 30 años de experiencia en Durango. ¿Le agendo su valoración con él?",
   urgencia_cerrado:
-    "Lamentamos su molestia 🙏 Ahorita estamos cerrados; abrimos {dia} a las 9:00. ¿Le aparto lugar a primera hora? Si tiene sangrado que no para, hinchazón que no le deja respirar o tragar, o fiebre alta, acuda a urgencias de un hospital.",
+    "Lamentamos su molestia 🙏 Ahorita estamos cerrados; abrimos {dia} a las 10:00. ¿Le aparto lugar a primera hora? Si tiene sangrado que no para, hinchazón que no le deja respirar o tragar, o fiebre alta, acuda a urgencias de un hospital.",
 };
 
 /** Primer renglón del primer mensaje a un paciente nuevo (lo agrega el código, el modelo no lo elige). */

@@ -90,6 +90,18 @@ function botonesSegun(d, primerContacto) {
   return null;
 }
 
+/** Texto aprobado y foto de una opción de información (p. ej. "t_implantes"), para usarlos fuera del menú. */
+export function contenidoDeOpcion(textos, opcion) {
+  const o = OPCIONES[opcion];
+  if (!o) return null;
+  const partes = o.ids.map((id) => textos[id]).filter(Boolean);
+  if (!partes.length) return null;
+  return { texto: partes.map((t, i) => (i < partes.length - 1 ? sinPregunta(t) : t)).join("\n\n"), imagen: o.imagen || null };
+}
+
+export const BOTON_AGENDAR = AGENDAR;
+export const BOTON_UBICACION = UBICACION;
+
 /** "menu|costo" → "costo". Null si no es del menú. */
 export function leerMenu(respuesta) {
   const t = String(respuesta || "");
