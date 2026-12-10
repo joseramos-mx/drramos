@@ -247,6 +247,8 @@ export function historial(filas) {
   for (const m of filas) {
     const role = m.direccion === "entrada" ? "user" : "assistant";
     let texto = textoParaAsistente(m);
+    // La tarjeta del formulario no la escribió nadie: se le da al asistente como dato
+    if (m.tipo === "formulario") texto = `(Antes de escribir, el paciente llenó el formulario de la página: ${String(m.texto || "").split("\n").join("; ")})`;
     if (role === "assistant" && m.via === "recordatorio") texto = `(Recordatorio automático de la cita) ${texto}`;
     else if (role === "assistant" && m.via !== "asistente") texto = `(Escribió la Dra. Gaby) ${texto}`;
     const ultimo = msgs[msgs.length - 1];
