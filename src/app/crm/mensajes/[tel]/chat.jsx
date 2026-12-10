@@ -3,7 +3,7 @@ import AlFinal from "../al-final";
 import Globo from "./globo";
 
 /** Los mensajes del chat con su encabezado de día ("Hoy", "Ayer"…). */
-export default function Chat({ mensajes, archivoUrlDe }) {
+export default function Chat({ mensajes, archivoUrlDe, telefono }) {
   let diaAnterior = null;
   const porWaId = new Map(mensajes.filter((m) => m.wa_id).map((m) => [m.wa_id, m]));
   return (
@@ -23,7 +23,7 @@ export default function Chat({ mensajes, archivoUrlDe }) {
               </span>
             </li>
           ),
-          <Globo key={m.id} m={m} cita={cita} archivoUrl={archivoUrlDe?.(m)} />,
+          <Globo key={m.id} m={m} cita={cita} archivoUrl={archivoUrlDe?.(m)} telefono={telefono} />,
         ];
       })}
       <li aria-hidden>
