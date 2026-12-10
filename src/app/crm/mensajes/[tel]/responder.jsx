@@ -2,9 +2,9 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
-import { FileTextIcon, ImageIcon, LightningIcon, MicrophoneIcon, PaperPlaneRightIcon, PlusIcon, RobotIcon, VideoCameraIcon, XIcon } from "@phosphor-icons/react";
+import { CalendarCheckIcon, FileTextIcon, ImageIcon, LightningIcon, MicrophoneIcon, PaperPlaneRightIcon, PlusIcon, RobotIcon, VideoCameraIcon, XIcon } from "@phosphor-icons/react";
 import { createClient } from "@/utils/supabase/client";
-import { enviarArchivoAction, enviarFotoAction, enviarMensajeAction, prepararArchivoAction, resolverBorradorAction } from "../actions";
+import { enviarArchivoAction, enviarFotoAction, enviarMensajeAction, ofrecerHorariosAction, prepararArchivoAction, resolverBorradorAction } from "../actions";
 import { ARCHIVOS, BUCKET_MEDIA, pesoLegible } from "../archivos";
 import { RESPUESTAS_RAPIDAS } from "../respuestas";
 import Hoja from "../hoja";
@@ -50,6 +50,8 @@ export default function Responder({ telefono, abierta, conectado, nombre, sinMen
   const [adjunto, setAdjunto] = useState(null); // { tipo: "video" | "document", archivo, url }
   const [errorAdjunto, setErrorAdjunto] = useState(null);
   const [subiendo, startSubida] = useTransition();
+  const [buscandoHorarios, startHorarios] = useTransition();
+  const [errorHorarios, setErrorHorarios] = useState(null);
   const ref = useRef(null);
   const selector = useRef(null);
   const selectorVideo = useRef(null);
@@ -253,6 +255,26 @@ export default function Responder({ telefono, abierta, conectado, nombre, sinMen
           {errorBorrador && <p role="alert" className="px-1 pt-2 text-[15px] font-medium text-[#c0392b]">{errorBorrador}</p>}
         </div>
       )}
+      {!texto.trim() && (
+        <button
+          type="button"
+          disabled={buscandoHorarios}
+          onClick={() =>
+            startHorarios(async () => {
+              setErrorHorarios(null);
+              const res = await ofrecerHorariosAction(nombre);
+              if (res?.error) return setErrorHorarios(res.error);
+              setTexto(res.texto);
+              setTimeout(() => ref.current?.focus(), 50);
+            })
+          }
+          className="mb-2 inline-flex h-11 items-center gap-2 rounded-full border border-[#b89968]/60 bg-[#fbf6ec] px-4 text-[16px] font-semibold text-[#8a6d3f] active:bg-[#efe3cc] disabled:opacity-60"
+        >
+          <CalendarCheckIcon size={20} weight="fill" aria-hidden />
+          {buscandoHorarios ? "Buscando horarios..." : "Ofrecer 2 horarios"}
+        </button>
+      )}
+      {errorHorarios && <p role="alert" className="mb-2 px-2 text-[15px] font-medium text-[#c0392b]">{errorHorarios}</p>}
       <div className="flex items-end gap-2">
         <button type="button" onClick={() => setMenu(true)} aria-label="Fotos, documentos, videos y respuestas rápidas" className={`${redondo} bg-[#f2efe9] text-[#1c1a17]`}>
           <PlusIcon size={26} weight="bold" />
