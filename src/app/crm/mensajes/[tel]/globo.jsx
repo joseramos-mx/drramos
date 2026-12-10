@@ -1,4 +1,5 @@
-import { CheckIcon, ChecksIcon, ClipboardTextIcon, FileTextIcon, WarningCircleIcon } from "@phosphor-icons/react/dist/ssr";
+import { CheckIcon, ChecksIcon, ClipboardTextIcon, FileTextIcon, PhoneIcon, WarningCircleIcon } from "@phosphor-icons/react/dist/ssr";
+import { telefonoBonito } from "@/lib/telefono";
 import { horaDe, resumenDe, separarBotones } from "../lib";
 
 /**
@@ -102,8 +103,15 @@ function TarjetaFormulario({ m }) {
         </p>
         <p className="mt-1 whitespace-pre-line text-[17px] leading-snug text-[#1c1a17]">{m.texto}</p>
         <p className="mt-2 text-[14px] leading-snug text-[#7a7368]">
-          Todavía no le ha escrito por WhatsApp. Para escribirle primero, mándele una plantilla (por ejemplo, la invitación a su valoración).
+          Todavía no le ha escrito por WhatsApp. Puede llamarle, o escribirle con una plantilla (por ejemplo, la invitación a su valoración).
         </p>
+        <a
+          href={`tel:+${m.telefono}`}
+          className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#b89968] px-5 py-2.5 text-[17px] font-semibold text-white"
+        >
+          <PhoneIcon size={20} weight="fill" aria-hidden />
+          Llamar al {telefonoBonito(m.telefono)}
+        </a>
       </div>
     </li>
   );
