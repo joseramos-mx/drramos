@@ -1,5 +1,5 @@
 /**
- * Anuncios de Meta de la campaña 2026-11 (A1-A4) → qué se le contesta al
+ * Anuncios de Meta (campaña 2026-11 A1-A4 y campañas NUEVO de 2026-12) → qué se le contesta al
  * paciente que llegó de cada uno. El id llega en el `referral` del primer
  * mensaje (pacientes.anuncio_id, lo guarda /api/whatsapp).
  *   respuesta → respuesta aprobada (editable en "Mis respuestas") que va en el
@@ -20,6 +20,15 @@ export const ANUNCIOS = {
   // A1 v2 en su propio conjunto (2026-12-02)
   "120252552688520062": { clave: "A1", respuesta: "anuncio_a1", imagen: "A1-valoracion.jpg" },
   "120252459543680062": { clave: "A3", respuesta: "anuncio_a3", imagen: "A3-paso-a-paso.jpg" },
+  // Campañas NUEVO (2026-12-03). Sin respuesta automática: las contesta la Dra. Gaby a mano.
+  // La clave sirve para ASISTENTE_ANUNCIOS (p. ej. agregar N1) y la imagen para el seguimiento del día 3.
+  // NUEVO 3 (carillas) va al formulario de la página, no a WhatsApp: no trae referral.
+  "120252574252500062": { clave: "N1", respuesta: null, imagen: "01-implante.jpg" }, // Implantes Durango, 1-A
+  "120252574252510062": { clave: "N1", respuesta: null, imagen: "01-implante.jpg" }, // Implantes Durango, 1-B
+  "120252574252650062": { clave: "N2", respuesta: null, imagen: "01-implante.jpg" }, // Ranchos, 2-A
+  "120252574252640062": { clave: "N2", respuesta: null, imagen: "01-implante.jpg" }, // Ranchos, 2-B
+  "120252571534950062": { clave: "N4", respuesta: null, imagen: "A4-doctor.jpg" }, // Paisanos EE.UU., 4-A
+  "120252571535050062": { clave: "N4", respuesta: null, imagen: "A4-doctor.jpg" }, // Paisanos EE.UU., 4-B
 };
 
 /** { clave, respuesta, imagen (link público) } del anuncio, o null si no es uno de la campaña. */
