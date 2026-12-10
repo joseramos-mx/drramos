@@ -6,8 +6,8 @@ import { horaDe, resumenDe, separarBotones } from "../lib";
  * Un mensaje del chat. Fotos, audios, videos y documentos se abren con
  * /crm/mensajes/archivo/[id] (link firmado al bucket privado).
  */
-export default function Globo({ m, archivoUrl, cita = null }) {
-  if (m.tipo === "formulario") return <TarjetaFormulario m={m} />;
+export default function Globo({ m, archivoUrl, cita = null, telefono = "" }) {
+  if (m.tipo === "formulario") return <TarjetaFormulario telefono={telefono || m.telefono} m={m} />;
   const mio = m.direccion === "salida";
   // Quién lo mandó: ella (app/api), el asistente virtual (robot) o un mensaje automático (recordatorio,
   // plantillas de cita, botones). Cada uno con su color para que nunca se confundan.
@@ -93,7 +93,8 @@ function Estado({ estado }) {
 }
 
 /** Llenó el formulario de la página: una tarjeta al centro (no es un mensaje de nadie). */
-function TarjetaFormulario({ m }) {
+// El teléfono es el del chat (los mensajes no lo traen): si se corrigió el número, ya es el bueno
+function TarjetaFormulario({ m, telefono }) {
   return (
     <li className="flex justify-center">
       <div className="w-full max-w-[92%] rounded-[20px] border border-[#b89968]/50 bg-[#f5f1ea] px-4 py-3 sm:max-w-[80%]">
@@ -106,11 +107,11 @@ function TarjetaFormulario({ m }) {
           Todavía no le ha escrito por WhatsApp. Puede llamarle, o escribirle con una plantilla (por ejemplo, la invitación a su valoración).
         </p>
         <a
-          href={`tel:+${m.telefono}`}
+          href={`tel:+${telefono}`}
           className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#b89968] px-5 py-2.5 text-[17px] font-semibold text-white"
         >
           <PhoneIcon size={20} weight="fill" aria-hidden />
-          Llamar al {telefonoBonito(m.telefono)}
+          Llamar al {telefonoBonito(telefono)}
         </a>
       </div>
     </li>

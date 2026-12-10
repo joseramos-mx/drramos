@@ -84,7 +84,7 @@ export default async function ConversacionPage({ params }) {
         {paciente && <QuienAtiende key={`${atiende}-${modo}`} pacienteId={paciente.id} atiende={atiende} desde={atiendeDesde} modo={modo} general={config?.modo || "apagado"} />}
       </div>
       <div className="flex flex-1 flex-col px-3">
-        <Chat mensajes={mensajes || []} />
+        <Chat mensajes={mensajes || []} telefono={telefono} />
       </div>
       <div className="sticky bottom-0 border-t border-[#1c1a17]/[0.08] bg-white px-3 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5">
         {paciente && esperando && <YaQuedo key={mensajes.at(-1).id} pacienteId={paciente.id} />}
