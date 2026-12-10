@@ -1,5 +1,6 @@
 import { avisar, supabaseServicio } from "@/lib/mensajes-servidor";
 import { diasCerrados } from "@/lib/asistente";
+import { formulariosPendientes } from "@/lib/formulario-a-mensajes";
 import { DESCANSO, horarioDelDia, hoyDurango, isoDesde, proximaApertura, sumarDias, textoLlamar } from "@/app/agenda/lib";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,9 @@ export async function GET(req) {
   }
   const admin = supabaseServicio();
   const hoy = hoyDurango();
+
+  // 0. Formularios de la página que no hayan llegado a Mensajes (respaldo; normalmente llegan al momento)
+  await formulariosPendientes(admin).catch((e) => console.error("[resumen] formularios", e?.message || e));
 
   // 1. La noche
   const { data: filas } = await admin

@@ -40,6 +40,17 @@ export const PLANTILLAS = [
     campos: ["Nombre del paciente"],
   },
   {
+    // Para quien llenó el formulario de la página y todavía no ha escrito (Marketing, 2026-12-09).
+    // "Prefiero que me llamen" le llega a la Dra. Gaby como mensaje del paciente.
+    nombre: "formulario_valoracion",
+    soloV2: true,
+    titulo: "Llenó el formulario de la página",
+    texto:
+      "Hola {{1}}, gracias por llenar el formulario en nuestra página 😊\n\nEl primer paso es tu valoración: el Dr. Felipe Ramos escanea tus dientes en 3D y toma una radiografía digital, te muestra en pantalla cómo están y te explica tus opciones con un presupuesto claro.\n\nSi te conviene, puedes pagar tu tratamiento a *6 meses sin intereses* con tarjetas participantes.\n\n¿Te apartamos un horario?",
+    botones: ["Agendar valoración", "Tengo una duda", "Prefiero que me llamen"],
+    campos: ["Nombre del paciente"],
+  },
+  {
     // Sólo con PLANTILLAS_V2=1 (plantilla nueva). La Dra. Gaby escribe el aviso con sus palabras.
     nombre: "aviso_consultorio",
     soloV2: true,

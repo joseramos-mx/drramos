@@ -1,5 +1,8 @@
 import crypto from "node:crypto";
+import { after } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { formularioAMensajes } from "@/lib/formulario-a-mensajes";
+import { avisar, supabaseServicio } from "@/lib/mensajes-servidor";
 
 /**
  * POST /api/lead
@@ -244,6 +247,26 @@ export async function POST(request) {
     console.error("[capi] excepción", err);
     return { ok: false, error: String(err) };
   });
+
+  // 2b) A la bandeja de Mensajes de la Dra. Gaby (sin frenar la respuesta al paciente)
+  if (persisted && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    after(async () => {
+      try {
+        const admin = supabaseServicio();
+        const { data: fila } = await admin
+          .from("leads")
+          .select("id, nombre, whatsapp, track, motivo, plan, created_at")
+          .eq("event_id", lead.eventId)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        const telefono = fila && (await formularioAMensajes(admin, fila));
+        if (telefono) await avisar(admin, { titulo: fila.nombre || "Formulario de la página", cuerpo: "Llenó el formulario de la página", telefono });
+      } catch (err) {
+        console.error("[lead] a Mensajes", err?.message || err);
+      }
+    });
+  }
 
   // 3) Devolver config para que el cliente dispare fbq con mismos params.
   return Response.json({

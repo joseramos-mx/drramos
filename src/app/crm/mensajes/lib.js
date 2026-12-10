@@ -21,7 +21,9 @@ export function esperaRespuesta(ultimo, paraElla, listoEn) {
   if (!ultimo) return false;
   // También si lo último que se le mandó NO le llegó: hay que llamarle o corregir el número
   const noLlego = ultimo.direccion === "salida" && ultimo.estado === "failed";
-  const pendiente = ultimo.direccion === "entrada" || noLlego || Boolean(paraElla && ultimo.via === "asistente");
+  // Llenó el formulario de la página y nadie le ha escrito todavía
+  const formulario = ultimo.tipo === "formulario";
+  const pendiente = ultimo.direccion === "entrada" || noLlego || formulario || Boolean(paraElla && ultimo.via === "asistente");
   return pendiente && !(listoEn && new Date(listoEn).getTime() >= new Date(ultimo.enviado_en).getTime());
 }
 

@@ -1,4 +1,5 @@
-import { CheckIcon, ChecksIcon, FileTextIcon, WarningCircleIcon } from "@phosphor-icons/react/dist/ssr";
+import { CheckIcon, ChecksIcon, ClipboardTextIcon, FileTextIcon, PhoneIcon, WarningCircleIcon } from "@phosphor-icons/react/dist/ssr";
+import { telefonoBonito } from "@/lib/telefono";
 import { horaDe, resumenDe, separarBotones } from "../lib";
 
 /**
@@ -6,6 +7,7 @@ import { horaDe, resumenDe, separarBotones } from "../lib";
  * /crm/mensajes/archivo/[id] (link firmado al bucket privado).
  */
 export default function Globo({ m, archivoUrl, cita = null }) {
+  if (m.tipo === "formulario") return <TarjetaFormulario m={m} />;
   const mio = m.direccion === "salida";
   // Quién lo mandó: ella (app/api), el asistente virtual (robot) o un mensaje automático (recordatorio,
   // plantillas de cita, botones). Cada uno con su color para que nunca se confundan.
@@ -88,4 +90,29 @@ function Estado({ estado }) {
   if (estado === "delivered") return <ChecksIcon size={15} weight="bold" className="ml-1 inline align-[-2px]" aria-label="Le llegó" />;
   if (estado === "read") return <ChecksIcon size={15} weight="bold" className="ml-1 inline align-[-2px] text-[#b89968]" aria-label="Lo leyó" />;
   return null;
+}
+
+/** Llenó el formulario de la página: una tarjeta al centro (no es un mensaje de nadie). */
+function TarjetaFormulario({ m }) {
+  return (
+    <li className="flex justify-center">
+      <div className="w-full max-w-[92%] rounded-[20px] border border-[#b89968]/50 bg-[#f5f1ea] px-4 py-3 sm:max-w-[80%]">
+        <p className="flex items-center gap-2 text-[16px] font-semibold text-[#8a6d3f]">
+          <ClipboardTextIcon size={20} weight="duotone" aria-hidden />
+          Llenó el formulario de la página · {horaDe(m.enviado_en)}
+        </p>
+        <p className="mt-1 whitespace-pre-line text-[17px] leading-snug text-[#1c1a17]">{m.texto}</p>
+        <p className="mt-2 text-[14px] leading-snug text-[#7a7368]">
+          Todavía no le ha escrito por WhatsApp. Puede llamarle, o escribirle con una plantilla (por ejemplo, la invitación a su valoración).
+        </p>
+        <a
+          href={`tel:+${m.telefono}`}
+          className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#b89968] px-5 py-2.5 text-[17px] font-semibold text-white"
+        >
+          <PhoneIcon size={20} weight="fill" aria-hidden />
+          Llamar al {telefonoBonito(m.telefono)}
+        </a>
+      </div>
+    </li>
+  );
 }
