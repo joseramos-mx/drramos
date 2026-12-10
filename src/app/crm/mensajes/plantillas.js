@@ -46,7 +46,7 @@ export const PLANTILLAS = [
     soloV2: true,
     titulo: "Llenó el formulario de la página",
     texto:
-      "Hola {{1}}, le escribe la asistente del Dr. Felipe Ramos 😊\n\nRecibimos el formulario que llenó en nuestra página, gracias por su interés.\n\nPara armarle un plan a su medida, el primer paso es su valoración con el doctor: escanea sus dientes en 3D, *sin pastas*, y le explica sus opciones con un presupuesto claro, con *6 meses sin intereses*.\n\n¿Le apartamos un horario?",
+      "Hola {{1}}, gracias por llenar el formulario en nuestra página 😊\n\nEl Dr. Felipe de Jesús Ramos Sotelo, cirujano dentista en Durango, te ofrece más de 30 años de experiencia en *odontología estética, diseño de sonrisa, prótesis dental y rehabilitación con implantes*. ¡Tu sonrisa merece ser tratada como obra de arte!\n\n🎓 Fundador de la licenciatura en Médico Cirujano Odontólogo de la UNES\n📚 Autor del libro *El Arte de Hacer Dientes*\n🦷 Escáner 3D sin pastas y laboratorio propio\n\nEl primer paso es tu valoración: el doctor revisa tu caso y te da un presupuesto claro, con *6 meses sin intereses*. ¿Te apartamos un horario?\n\nCédula profesional 2867590",
     botones: ["Agendar valoración", "Tengo una duda", "Prefiero que me llamen"],
     campos: ["Nombre del paciente"],
   },
