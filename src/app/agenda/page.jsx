@@ -75,6 +75,13 @@ export default async function AgendaPage({ searchParams }) {
     supabase.from("bloqueos").select(BLOQUEO).gte("hasta_fecha", hoy).order("desde_fecha").limit(40),
   ]);
 
+  // Qué decidió cada paciente con su presupuesto (aparte: antes de la migración la columna no existe)
+  if (citas?.length) {
+    const { data: decisiones } = await supabase.from("citas").select("id, decision").in("id", citas.map((c) => c.id));
+    const porId = new Map((decisiones || []).map((d) => [d.id, d.decision]));
+    for (const c of citas) c.decision = porId.get(c.id) || null;
+  }
+
   const extra = preseleccion ? `&paciente=${preseleccion.id}` : "";
   const conteo = {};
   for (const c of delMes || []) {

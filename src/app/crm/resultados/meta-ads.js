@@ -85,7 +85,7 @@ export function resumirInsights(data) {
  * "anuncio" de calcularResultados (pacientes, vinieron, pagaron, cobrado).
  */
 export function kpisAnuncios(meta, deAnuncio) {
-  const a = deAnuncio || { pacientes: 0, vinieron: 0, pagaron: 0, cobrado: 0 };
+  const a = deAnuncio || { pacientes: 0, vinieron: 0, iniciaron: 0, pagaron: 0, cobrado: 0 };
   const div = (x, y) => (y > 0 ? x / y : null);
   return {
     gasto: meta.gasto,
@@ -93,9 +93,11 @@ export function kpisAnuncios(meta, deAnuncio) {
     costoConversacion: div(meta.gasto, meta.conversaciones),
     pacientes: a.pacientes,
     vinieron: a.vinieron,
+    iniciaron: a.iniciaron || 0,
     pagaron: a.pagaron,
     cobrado: a.cobrado,
     costoPaciente: div(meta.gasto, a.pacientes),
+    costoIniciado: div(meta.gasto, a.iniciaron || 0),
     costoPacientePago: div(meta.gasto, a.pagaron),
     retorno: div(a.cobrado, meta.gasto),
     conversacionAPaciente: div(a.pacientes, meta.conversaciones),
@@ -146,13 +148,18 @@ export async function leerPorAnuncioMeta({ desde, hasta }) {
  */
 export function tablaPorAnuncio(meta, deAnuncios, titulos = {}) {
   const filas = new Map();
-  for (const a of meta) filas.set(a.id, { ...a, pacientes: 0, vinieron: 0, pagaron: 0, cobrado: 0 });
+  for (const a of meta) filas.set(a.id, { ...a, pacientes: 0, vinieron: 0, iniciaron: 0, pagaron: 0, cobrado: 0 });
   for (const o of deAnuncios) {
     const f = filas.get(o.origen) || { id: o.origen, nombre: titulos[o.origen] || `Anuncio ${o.origen}`, campana: "", gasto: 0, conversaciones: 0 };
-    filas.set(o.origen, { ...f, pacientes: o.pacientes, vinieron: o.vinieron, pagaron: o.pagaron, cobrado: o.cobrado });
+    filas.set(o.origen, { ...f, pacientes: o.pacientes, vinieron: o.vinieron, iniciaron: o.iniciaron, pagaron: o.pagaron, cobrado: o.cobrado });
   }
   return [...filas.values()]
     .filter((f) => f.gasto > 0 || f.pacientes > 0)
-    .map((f) => ({ ...f, costoPago: f.pagaron && f.gasto ? f.gasto / f.pagaron : null, retorno: f.gasto ? f.cobrado / f.gasto : null }))
-    .sort((a, b) => b.cobrado - a.cobrado || b.gasto - a.gasto);
+    .map((f) => ({
+      ...f,
+      costoPago: f.pagaron && f.gasto ? f.gasto / f.pagaron : null,
+      costoIniciado: f.iniciaron && f.gasto ? f.gasto / f.iniciaron : null,
+      retorno: f.gasto ? f.cobrado / f.gasto : null,
+    }))
+    .sort((a, b) => b.iniciaron - a.iniciaron || b.cobrado - a.cobrado || b.gasto - a.gasto);
 }

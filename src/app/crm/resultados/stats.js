@@ -5,6 +5,8 @@
  * Reglas de suma (acordadas con el dueño):
  *  - Dinero que entró = SÓLO `pagado_monto`. Nunca cotizado + pagado.
  *  - "Pagaron" = pagó un tratamiento o anticipo; sólo los $500 de la valoración no cuenta.
+ *  - "Iniciaron tratamiento" = se le hizo algún trabajo (o pagó tratamiento). No necesita montos:
+ *    la Dra. Gaby prefiere no anotar cuánto se cobra, así que ésta es la medida principal.
  *  - Presupuesto = la cotización MÁS RECIENTE por paciente y
  *    tratamiento, no la suma de todas las citas: en tratamientos de
  *    varias citas la cotización se puede repetir.
@@ -40,6 +42,11 @@ function enRango(iso, { desde, hasta }) {
 }
 
 const num = (x) => Number(x) || 0;
+
+/** ¿En esta cita se le hizo algún trabajo o pagó un tratamiento? (sin importar montos) */
+export function inicioTratamiento(c) {
+  return c.estado === "asistio" && (Boolean(c.realizado?.length) || pagoTratamiento(c));
+}
 
 /**
  * Presupuesto vigente: por cada paciente y tratamiento, el monto de su
@@ -77,6 +84,9 @@ export function calcularResultados(citas, rango, ahora = new Date().toISOString(
   const vinieron = new Set();
   const conPresupuesto = new Set();
   const pagaron = new Set();
+  const iniciaron = new Set();
+  // Última decisión de cada paciente en el periodo ("Lo va a pensar", etc.)
+  const ultimaDecision = new Map();
   let citasTotal = 0;
   let noVino = 0;
   let cancelo = 0;
@@ -91,7 +101,12 @@ export function calcularResultados(citas, rango, ahora = new Date().toISOString(
     if (c.estado === "cancelada") cancelo++;
     if (c.estado !== "asistio") continue;
     vinieron.add(pid);
-    if (num(c.cotizado_monto) > 0) conPresupuesto.add(pid);
+    if (num(c.cotizado_monto) > 0 || c.decision) conPresupuesto.add(pid);
+    if (inicioTratamiento(c)) iniciaron.add(pid);
+    if (c.decision) {
+      const previa = ultimaDecision.get(pid);
+      if (!previa || previa.inicio < c.inicio) ultimaDecision.set(pid, { inicio: c.inicio, decision: c.decision });
+    }
     if (num(c.pagado_monto) > 0) {
       cobrado += num(c.pagado_monto);
       if (pagoTratamiento(c)) {
@@ -106,11 +121,12 @@ export function calcularResultados(citas, rango, ahora = new Date().toISOString(
 
   // ── Por origen (pacientes del periodo) ───────────────────────
   const porOrigen = {};
-  const fila = (o) => (porOrigen[o] ??= { pacientes: new Set(), vinieron: new Set(), pagaron: new Set(), cobrado: 0, presupuestado: 0 });
+  const fila = (o) => (porOrigen[o] ??= { pacientes: new Set(), vinieron: new Set(), iniciaron: new Set(), pagaron: new Set(), cobrado: 0, presupuestado: 0 });
   for (const c of delPeriodo) {
     const f = fila(c.paciente?.origen || "sin_dato");
     f.pacientes.add(c.paciente?.id);
     if (c.estado === "asistio") f.vinieron.add(c.paciente?.id);
+    if (inicioTratamiento(c)) f.iniciaron.add(c.paciente?.id);
     if (num(c.pagado_monto) > 0 && c.estado === "asistio") {
       if (pagoTratamiento(c)) f.pagaron.add(c.paciente?.id);
       f.cobrado += num(c.pagado_monto);
@@ -158,8 +174,11 @@ export function calcularResultados(citas, rango, ahora = new Date().toISOString(
       agendaron: agendaron.size,
       vinieron: vinieron.size,
       conPresupuesto: conPresupuesto.size,
+      iniciaron: iniciaron.size,
       pagaron: pagaron.size,
     },
+    // Pacientes cuya última decisión fue "Lo va a pensar" y no han iniciado
+    loPiensan: [...ultimaDecision.entries()].filter(([pid, d]) => d.decision === "pensara" && !iniciaron.has(pid)).length,
     cobrado,
     presupuestado,
     ticketPromedio: pagaron.size ? cobradoTratamiento / pagaron.size : 0,
@@ -168,11 +187,12 @@ export function calcularResultados(citas, rango, ahora = new Date().toISOString(
         origen,
         pacientes: f.pacientes.size,
         vinieron: f.vinieron.size,
+        iniciaron: f.iniciaron.size,
         pagaron: f.pagaron.size,
         cobrado: f.cobrado,
         presupuestado: f.presupuestado,
       }))
-      .sort((a, b) => b.cobrado - a.cobrado || b.pacientes - a.pacientes),
+      .sort((a, b) => b.iniciaron - a.iniciaron || b.cobrado - a.cobrado || b.pacientes - a.pacientes),
     porTratamiento: Object.entries(porTratamiento)
       .map(([tratamiento, f]) => ({ tratamiento, ...f, valorados: f.valorados.size }))
       .sort((a, b) => b.presupuestado - a.presupuestado || b.valorados - a.valorados),
