@@ -46,7 +46,7 @@ export const PLANTILLAS = [
     soloV2: true,
     titulo: "Llenó el formulario de la página",
     texto:
-      "Hola {{1}}, gracias por llenar el formulario en nuestra página 😊\n\nEl primer paso es tu valoración: el Dr. Felipe Ramos revisa tu caso y te da un presupuesto claro, con *6 meses sin intereses*. ¿Te apartamos un horario?",
+      "Hola {{1}}, gracias por llenar el formulario en nuestra página 😊\n\nEn tu valoración, el Dr. Felipe Ramos escanea tus dientes en 3D y toma una radiografía digital, te muestra en pantalla cómo están y te explica tus opciones con un presupuesto claro.\n\nSi te conviene, puedes pagar tu tratamiento a *6 meses sin intereses* con tarjetas participantes.\n\n¿Te apartamos un horario?",
     botones: ["Agendar valoración", "Tengo una duda", "Prefiero que me llamen"],
     campos: ["Nombre del paciente"],
   },
