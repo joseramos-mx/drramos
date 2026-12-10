@@ -8,6 +8,7 @@ import { buscarPorNombre } from "@/lib/buscar-nombre";
 import { normalizarTelefono } from "@/lib/telefono";
 import { supabaseServicio } from "@/lib/mensajes-servidor";
 import { mandarPlantillaCita } from "@/lib/avisos-cita";
+import { DECISION_OK, faltaColumna } from "@/lib/decision";
 import {
   DENTISTAS,
   TIPOS,
@@ -289,23 +290,29 @@ export async function cerrarCitaAction(_prev, formData) {
   const asistio = estado === "asistio";
   const cotizado = asistio ? lista(formData, "cotizado") : [];
   const realizado = asistio ? lista(formData, "realizado") : [];
+  const decisionForm = String(formData.get("decision") || "");
+  const decision = asistio && cotizado.length && DECISION_OK.has(decisionForm) ? decisionForm : null;
 
   const supabase = createClient(await cookies());
-  const { data: cita, error } = await supabase
-    .from("citas")
-    .update({
-      estado,
-      aviso_bloqueo_en: null,
-      cotizado: cotizado.length ? cotizado : null,
-      cotizado_monto: asistio ? cotizadoMonto : null,
-      realizado: realizado.length ? realizado : null,
-      pagado_monto: asistio ? pagadoMonto : null,
-      cierre_completo: true,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id)
-    .select("paciente_id, tipo, realizado, pagado_monto")
-    .single();
+  const cambios = {
+    estado,
+    aviso_bloqueo_en: null,
+    cotizado: cotizado.length ? cotizado : null,
+    cotizado_monto: asistio ? cotizadoMonto : null,
+    realizado: realizado.length ? realizado : null,
+    pagado_monto: asistio ? pagadoMonto : null,
+    decision,
+    cierre_completo: true,
+    updated_at: new Date().toISOString(),
+  };
+  const guardarCierre = (c) =>
+    supabase.from("citas").update(c).eq("id", id).select("paciente_id, tipo, realizado, pagado_monto").single();
+  let { data: cita, error } = await guardarCierre(cambios);
+  // Migración de "decision" sin correr todavía: se guarda lo demás
+  if (error && faltaColumna(error, "decision")) {
+    const { decision: _sinColumna, ...resto } = cambios;
+    ({ data: cita, error } = await guardarCierre(resto));
+  }
   if (error) return { error: error.message };
 
   // No vino: mensaje con botones para elegir otro horario (una sola vez por cita)

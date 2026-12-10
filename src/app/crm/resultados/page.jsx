@@ -8,6 +8,8 @@ import { gastoPorCanal, mesDe, tablaFuentes } from "./fuentes";
 import { embudoWhatsapp, sinContestar, tiemposRespuesta } from "./stats-whatsapp";
 import { resultadosPruebaPrecio } from "@/lib/prueba-precio";
 import { leerTodo } from "@/lib/leer-todo";
+import { faltaColumna } from "@/lib/decision";
+import { ANUNCIOS } from "@/lib/anuncios";
 
 export const dynamic = "force-dynamic";
 
@@ -27,12 +29,12 @@ export default async function ResultadosPage({ searchParams }) {
   if (!user) redirect("/crm/login?from=/crm/resultados");
 
   // Volumen de un consultorio: se leen todas las citas y se calcula aquí.
-  const { data: citas, error } = await supabase
-    .from("citas")
-    .select(
-      "id, inicio, fin, tipo, estado, cotizado, cotizado_monto, realizado, pagado_monto, cierre_completo, paciente:pacientes(id, nombre, whatsapp, origen, anuncio_id, anuncio_titulo)"
-    )
-    .order("inicio", { ascending: false });
+  const CAMPOS =
+    "id, inicio, fin, tipo, estado, cotizado, cotizado_monto, realizado, pagado_monto, cierre_completo, paciente:pacientes(id, nombre, whatsapp, origen, anuncio_id, anuncio_titulo)";
+  const leerCitas = (campos) => supabase.from("citas").select(campos).order("inicio", { ascending: false });
+  let { data: citas, error } = await leerCitas(`${CAMPOS}, decision`);
+  // Migración de "decision" sin correr todavía
+  if (error && faltaColumna(error, "decision")) ({ data: citas, error } = await leerCitas(CAMPOS));
 
   const rango = rangoPeriodo(periodo);
   const r = calcularResultados(citas || [], rango);
@@ -43,7 +45,17 @@ export default async function ResultadosPage({ searchParams }) {
   const deAnuncio = (citas || [])
     .filter((c) => c.paciente?.anuncio_id)
     .map((c) => ({ ...c, paciente: { ...c.paciente, origen: c.paciente.anuncio_id } }));
-  const titulos = Object.fromEntries(deAnuncio.map((c) => [c.paciente.anuncio_id, c.paciente.anuncio_titulo]).filter(([, t]) => t));
+  // Nombre del anuncio: clave de anuncios.js (A1, N1…) + título que mandó Meta
+  const titulos = Object.fromEntries(
+    deAnuncio
+      .map((c) => {
+        const id = c.paciente.anuncio_id;
+        const clave = ANUNCIOS[String(id)]?.clave;
+        const titulo = c.paciente.anuncio_titulo;
+        return [id, clave && titulo ? `${clave} · ${titulo}` : clave || titulo];
+      })
+      .filter(([, t]) => t)
+  );
   const porAnuncio = tablaPorAnuncio(
     meta.conectado && !meta.error ? await leerPorAnuncioMeta(rango) : [],
     calcularResultados(deAnuncio, rango).porOrigen,
@@ -106,6 +118,7 @@ export default async function ResultadosPage({ searchParams }) {
     <ResultadosVista
       r={r}
       anuncios={anuncios}
+      porAnuncio={porAnuncio}
       filasFuentes={filasFuentes}
       fuentes={fuentes || []}
       gastoMes={gastoMes}

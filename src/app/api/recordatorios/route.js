@@ -1,3 +1,4 @@
+import { faltaColumna } from "@/lib/decision";
 import { pagoTratamiento } from "../../../lib/pago";
 import { whatsappConfigurado } from "@/lib/whatsapp";
 import { supabaseServicio } from "@/lib/mensajes-servidor";
@@ -18,7 +19,7 @@ const SEGUIMIENTO_MAX_DIAS = 45;
  * Tareas de las 11:00 (Vercel Cron, vercel.json, `Authorization: Bearer CRON_SECRET`):
  *  1. Recordatorio de cita un día antes (plantilla recordatorio_cita con botones de "Mi cita").
  *     Una por paciente (su primera cita del día); nunca dos veces la misma cita.
- *  2. Seguimiento de presupuestos no aceptados: a los 3 días y al mes de la valoración
+ *  2. Seguimiento de presupuestos no aceptados (con monto, o marcados "Lo va a pensar"): a los 3 días y al mes
  *     (plantilla seguimiento_presupuesto: Quiero agendar · Tengo una duda · Ya no, gracias).
  *     Con PLANTILLAS_V2=1: seguimiento_presupuesto_v2 a los 3 días y seguimiento_presupuesto_30 al mes.
  *  3. Pedir opinión en Google (resena_google) cuando terminó su tratamiento: pagó algo, pasaron
@@ -91,17 +92,21 @@ async function recordatorios(admin) {
  */
 async function seguimientos(admin) {
   const hoy = hoyDurango();
-  const { data: candidatas, error } = await admin
-    .from("citas")
-    .select("id, inicio, tipo, cotizado, realizado, pagado_monto, seguimiento_enviados, paciente_id, paciente:pacientes(id, nombre, whatsapp, etiquetas)")
-    .eq("estado", "asistio")
-    // Con monto: "cotizado" sin monto sólo dice de qué fue la valoración
-    .gt("cotizado_monto", 0)
-    .eq("seguimiento_cerrado", false)
-    .lt("seguimiento_enviados", SEGUIMIENTO_DIAS.length)
-    .gte("inicio", rangoDelDia(sumarDias(hoy, -SEGUIMIENTO_MAX_DIAS)).desde)
-    .lt("inicio", rangoDelDia(sumarDias(hoy, -SEGUIMIENTO_DIAS[0])).hasta)
-    .order("inicio", { ascending: false });
+  const campos = "id, inicio, tipo, cotizado, realizado, pagado_monto, seguimiento_enviados, paciente_id, paciente:pacientes(id, nombre, whatsapp, etiquetas)";
+  const consulta = (select, filtro) =>
+    filtro(admin.from("citas").select(select))
+      .eq("estado", "asistio")
+      .eq("seguimiento_cerrado", false)
+      .lt("seguimiento_enviados", SEGUIMIENTO_DIAS.length)
+      .gte("inicio", rangoDelDia(sumarDias(hoy, -SEGUIMIENTO_MAX_DIAS)).desde)
+      .lt("inicio", rangoDelDia(sumarDias(hoy, -SEGUIMIENTO_DIAS[0])).hasta)
+      .order("inicio", { ascending: false });
+  // Presupuesto con monto, o marcado "Lo va a pensar" (la Dra. Gaby casi no anota montos).
+  // "cotizado" sin monto ni decisión sólo dice de qué fue la valoración: no cuenta.
+  let { data: candidatas, error } = await consulta(`${campos}, decision`, (q) => q.or("cotizado_monto.gt.0,decision.eq.pensara"));
+  if (error && faltaColumna(error, "decision")) {
+    ({ data: candidatas, error } = await consulta(campos, (q) => q.gt("cotizado_monto", 0)));
+  }
   if (error) return { error: "No se pudo leer la agenda" };
 
   const vistos = new Set();
@@ -119,7 +124,8 @@ async function seguimientos(admin) {
       .eq("paciente_id", c.paciente_id)
       .neq("estado", "cancelada")
       .gt("inicio", c.inicio);
-    if ((c.realizado && c.realizado.length) || pagoTratamiento(c) || count) {
+    // Aceptó o dijo que no le interesa (lo marcó la Dra. Gaby al cerrar): no se le escribe
+    if ((c.realizado && c.realizado.length) || pagoTratamiento(c) || count || c.decision === "acepto" || c.decision === "no_interesa") {
       await admin.from("citas").update({ seguimiento_cerrado: true }).eq("id", c.id);
       resumen.cerrados++;
       continue;

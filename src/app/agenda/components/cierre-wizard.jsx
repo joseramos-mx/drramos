@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "@phosphor-icons/react";
 import { cerrarCitaAction, marcarVinoAction } from "../actions";
 import { TRATAMIENTOS, formatMoney, labelDe } from "../lib";
+import { DECISIONES, textoDecision } from "@/lib/decision";
 
 /**
  * Cierre de la cita, una pregunta por pantalla (mismo patrón que el
@@ -28,7 +29,8 @@ const NADA = "__nada";
 // Orden de pasos según las respuestas (si no vino, va directo al resumen)
 function listaPasos(r) {
   if (r.estado !== "asistio") return ["estado", "resumen"];
-  const conMonto = sinEspeciales(r.cotizado).length ? ["cotizadoMonto"] : [];
+  // Con algo cotizado: monto (opcional) y qué decidió el paciente (sin montos)
+  const conMonto = sinEspeciales(r.cotizado).length ? ["cotizadoMonto", "decision"] : [];
   return ["estado", "cotizado", ...conMonto, "realizado", "pagadoMonto", "resumen"];
 }
 
@@ -48,6 +50,7 @@ export default function CierreWizard({ cita, onDone }) {
     cotizadoMonto: montoInicial(cita.cotizado_monto),
     realizado: cita.realizado?.length ? cita.realizado : completa && cita.estado === "asistio" ? [SOLO_VALORACION] : [],
     pagadoMonto: montoInicial(cita.pagado_monto),
+    decision: cita.decision || "",
   });
   const [paso, setPaso] = useState(soloPalomita ? "cotizado" : completa ? "resumen" : "estado");
   // Si no vino: mandarle mensaje con botones para elegir otro horario
@@ -107,6 +110,7 @@ export default function CierreWizard({ cita, onDone }) {
       const cotizado = sinEspeciales(r.cotizado);
       for (const t of cotizado) fd.append("cotizado", t);
       if (r.cotizadoMonto && cotizado.length) fd.set("cotizado_monto", r.cotizadoMonto);
+      if (r.decision && cotizado.length) fd.set("decision", r.decision);
       for (const t of sinEspeciales(r.realizado)) fd.append("realizado", t);
       if (r.pagadoMonto) fd.set("pagado_monto", r.pagadoMonto);
     }
@@ -186,8 +190,17 @@ export default function CierreWizard({ cita, onDone }) {
                 valor={r.cotizadoMonto}
                 onCambiar={(v) => setR({ ...r, cotizadoMonto: v })}
                 onSiguiente={() => avanzar({})}
-                alternativa={{ label: "No se dio presupuesto", onClick: () => avanzar({ cotizadoMonto: "" }) }}
+                alternativa={{ label: "Prefiero no anotarlo", onClick: () => avanzar({ cotizadoMonto: "" }) }}
               />
+            </Pregunta>
+          )}
+
+          {paso === "decision" && (
+            <Pregunta
+              titulo={`¿Qué decidió ${nombre} con su plan?`}
+              ayuda={'Si "lo va a pensar", te dejo en la libreta llamarle en 2 días.'}
+            >
+              <Opciones valor={r.decision} opciones={DECISIONES} onElegir={(v) => avanzar({ decision: v })} />
             </Pregunta>
           )}
 
@@ -410,7 +423,10 @@ function Resumen({ r, esValoracion, vino, irA, onGuardar, pending, error, avisar
       ? [
           { paso: "cotizado", pregunta: esValoracion ? "Valoración de" : "Cotizado", respuesta: sinEspeciales(r.cotizado).length ? nombres(r.cotizado) : "Nada en especial" },
           ...(sinEspeciales(r.cotizado).length
-            ? [{ paso: "cotizadoMonto", pregunta: "Presupuesto", respuesta: r.cotizadoMonto ? formatMoney(r.cotizadoMonto) : "Sin presupuesto" }]
+            ? [
+                { paso: "cotizadoMonto", pregunta: "Presupuesto", respuesta: r.cotizadoMonto ? formatMoney(r.cotizadoMonto) : "Sin anotar" },
+                { paso: "decision", pregunta: "Decidió", respuesta: textoDecision(r.decision) },
+              ]
             : []),
           { paso: "realizado", pregunta: "Se hizo hoy", respuesta: sinEspeciales(r.realizado).length ? nombres(r.realizado) : textoSoloValoracion(r) },
           { paso: "pagadoMonto", pregunta: "Pagó hoy", respuesta: r.pagadoMonto ? formatMoney(r.pagadoMonto) : "Nada" },

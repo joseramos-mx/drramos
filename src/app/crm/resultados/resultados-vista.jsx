@@ -10,7 +10,7 @@ import FuentesAdmin from "./fuentes-admin";
 
 
 /** Lo que se dibuja en /crm/resultados (sin consultas a la base). */
-export default function ResultadosVista({ r, anuncios, filasFuentes = [], fuentes = [], gastoMes = {}, mes, whatsapp, wa, periodo, email, error }) {
+export default function ResultadosVista({ r, anuncios, porAnuncio = [], filasFuentes = [], fuentes = [], gastoMes = {}, mes, whatsapp, wa, periodo, email, error }) {
   return (
     <main className="mx-auto w-full max-w-[1280px] px-5 py-8 sm:px-8 md:py-12">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-white/[0.08] pb-6">
@@ -59,14 +59,19 @@ export default function ResultadosVista({ r, anuncios, filasFuentes = [], fuente
 
       {/* Embudo */}
       <Seccion titulo="Embudo de pacientes">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
           <Paso label="Agendaron" valor={r.embudo.agendaron} />
           <Paso label="Vinieron" valor={r.embudo.vinieron} tasa={porcentaje(r.embudo.vinieron, r.embudo.agendaron)} />
           <Paso label="Con presupuesto" valor={r.embudo.conPresupuesto} tasa={porcentaje(r.embudo.conPresupuesto, r.embudo.vinieron)} />
-          <Paso label="Pagaron" valor={r.embudo.pagaron} tasa={porcentaje(r.embudo.pagaron, r.embudo.conPresupuesto)} />
+          <Paso label="Iniciaron tratamiento" valor={r.embudo.iniciaron} tasa={porcentaje(r.embudo.iniciaron, r.embudo.vinieron)} />
+          <Paso label="Pagaron" valor={r.embudo.pagaron} tasa={porcentaje(r.embudo.pagaron, r.embudo.vinieron)} />
         </div>
         <p className="mt-3 font-[family-name:var(--font-albert)] text-[13px] text-white/70">
           {r.citasTotal} citas en el periodo · {r.noVino} no vinieron · {r.cancelo} cancelaron
+          {r.loPiensan ? ` · ${r.loPiensan} lo están pensando` : ""}
+        </p>
+        <p className="mt-1 font-[family-name:var(--font-albert)] text-[13px] text-white/65">
+          &quot;Iniciaron tratamiento&quot; = se le hizo algún trabajo en la cita (no cuenta sólo la valoración). No necesita montos.
         </p>
       </Seccion>
 
@@ -80,27 +85,37 @@ export default function ResultadosVista({ r, anuncios, filasFuentes = [], fuente
       >
         <Tabla
           vacio="Todavía no hay pacientes ni gasto en este periodo."
-          columnas={["Fuente", "Gasto", "Escribieron", "% agendó", "Pacientes", "Pagaron", "Cobrado", "Costo por paciente que pagó", "Retorno"]}
+          columnas={["Fuente", "Gasto", "Escribieron", "% agendó", "Pacientes", "Iniciaron", "Costo por paciente que inició", "Pagaron", "Cobrado", "Retorno"]}
           filas={filasFuentes.map((f) => [
             labelCanal(f.origen),
             f.gasto == null ? "Gratis" : formatMoney(f.gasto),
             f.escribieron || "—",
             f.agendoDeWhatsapp == null ? "—" : `${Math.round(f.agendoDeWhatsapp * 100)}%`,
             f.pacientes,
+            f.iniciaron || 0,
+            f.gasto == null ? "—" : f.costoIniciado == null ? "Nadie aún" : formatMoney(f.costoIniciado),
             f.pagaron,
             formatMoney(f.cobrado),
-            f.gasto == null ? "—" : f.costoPacientePago == null ? "Sin pagos aún" : formatMoney(f.costoPacientePago),
             f.retorno == null ? "—" : `${f.retorno.toFixed(1)}×`,
           ])}
         />
         <p className="mt-3 font-[family-name:var(--font-albert)] text-[13px] text-white/65">
-          &quot;Pagaron&quot; = pagó un tratamiento o anticipo (sólo la valoración no cuenta). Retorno = cobrado ÷ gasto. 3× significa que por cada $1 regresaron $3. El gasto de Meta llega solo; el de las
+          &quot;Costo por paciente que inició&quot; = gasto ÷ pacientes que iniciaron tratamiento: la medida principal, porque no necesita montos. &quot;Pagaron&quot; = pagó un tratamiento o anticipo (sólo la valoración no cuenta). Retorno = cobrado ÷ gasto. 3× significa que por cada $1 regresaron $3. El gasto de Meta llega solo; el de las
           demás fuentes de paga se anota abajo cada mes.
         </p>
       </Seccion>
 
       {/* Detalle de Meta */}
       <SeccionAnuncios anuncios={anuncios} />
+      {(!anuncios?.conectado || anuncios?.error) && porAnuncio.length > 0 && (
+        <Seccion titulo="Pacientes por anuncio" sub="Quién llegó tocando cada anuncio y cuántos iniciaron tratamiento (sin el gasto, porque Meta no está conectado).">
+          <Tabla
+            vacio="Todavía no hay pacientes que hayan llegado tocando un anuncio."
+            columnas={["Anuncio", "Pacientes", "Vinieron", "Iniciaron"]}
+            filas={porAnuncio.map((a) => [a.nombre, a.pacientes, a.vinieron, a.iniciaron || 0])}
+          />
+        </Seccion>
+      )}
 
       {/* Por tratamiento */}
       <Seccion titulo="Tratamientos">
@@ -316,7 +331,7 @@ function SeccionAnuncios({ anuncios }) {
         <Kpi label="Gasto" valor={pesos(k.gasto)} />
         <Kpi label="Conversaciones" valor={k.conversaciones} sub={`${pesos2(k.costoConversacion)} c/u`} />
         <Kpi label="Pacientes por anuncio" valor={k.pacientes} sub={`${pesos(k.costoPaciente)} c/u`} />
-        <Kpi label="Pagaron" valor={k.pagaron} sub={`${pesos(k.costoPacientePago)} c/u`} destacado />
+        <Kpi label="Iniciaron tratamiento" valor={k.iniciaron} sub={`${pesos(k.costoIniciado)} c/u`} destacado />
         <Kpi
           label="Retorno"
           valor={k.retorno == null ? "—" : `${k.retorno.toFixed(1)}×`}
@@ -338,18 +353,19 @@ function SeccionAnuncios({ anuncios }) {
         />
       </div>
       <div className="mt-6">
-        <p className="mb-2 font-[family-name:var(--font-albert)] text-[14px] font-semibold text-white">Por anuncio: quién trajo pacientes que pagaron</p>
+        <p className="mb-2 font-[family-name:var(--font-albert)] text-[14px] font-semibold text-white">Por anuncio: quién trajo pacientes que iniciaron tratamiento</p>
         <Tabla
           vacio="Todavía no hay pacientes que hayan llegado tocando un anuncio."
-          columnas={["Anuncio", "Gasto", "Conversaciones", "Pacientes", "Pagaron", "Cobrado", "Costo por paciente que pagó", "Retorno"]}
+          columnas={["Anuncio", "Gasto", "Conversaciones", "Pacientes", "Iniciaron", "Costo por paciente que inició", "Pagaron", "Cobrado", "Retorno"]}
           filas={(anuncios.porAnuncio || []).map((a) => [
             a.nombre,
             pesos(a.gasto),
             a.conversaciones,
             a.pacientes,
+            a.iniciaron || 0,
+            pesos(a.costoIniciado),
             a.pagaron,
             pesos(a.cobrado),
-            pesos(a.costoPago),
             a.retorno == null ? "—" : `${a.retorno.toFixed(1)}×`,
           ])}
         />

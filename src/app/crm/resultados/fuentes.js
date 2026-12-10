@@ -75,7 +75,7 @@ export function gastoPorCanal({ fuentes, gastos, rango, gastoMeta }) {
  * el retorno dice si una fuente de paga se justifica.
  */
 export function tablaFuentes(porOrigen, gastos, escribieron = {}) {
-  const vacia = (canal) => ({ origen: canal, pacientes: 0, vinieron: 0, pagaron: 0, cobrado: 0, presupuestado: 0 });
+  const vacia = (canal) => ({ origen: canal, pacientes: 0, vinieron: 0, iniciaron: 0, pagaron: 0, cobrado: 0, presupuestado: 0 });
   const filas = new Map();
   for (const o of porOrigen || []) filas.set(o.origen, { ...o });
   // Fuentes que sólo tienen gente que escribió por WhatsApp (aún sin cita)
@@ -98,8 +98,9 @@ export function tablaFuentes(porOrigen, gastos, escribieron = {}) {
       gasto,
       costoPaciente: gasto != null ? div(gasto, f.pacientes) : null,
       costoPacientePago: gasto != null ? div(gasto, f.pagaron) : null,
+      costoIniciado: gasto != null ? div(gasto, f.iniciaron || 0) : null,
       retorno: gasto ? div(f.cobrado, gasto) : null,
     };
   });
-  return rows.sort((a, b) => b.cobrado - a.cobrado || b.pacientes - a.pacientes || (b.gasto || 0) - (a.gasto || 0));
+  return rows.sort((a, b) => (b.iniciaron || 0) - (a.iniciaron || 0) || b.cobrado - a.cobrado || b.pacientes - a.pacientes || (b.gasto || 0) - (a.gasto || 0));
 }

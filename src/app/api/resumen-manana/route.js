@@ -1,7 +1,8 @@
 import { avisar, supabaseServicio } from "@/lib/mensajes-servidor";
 import { diasCerrados } from "@/lib/asistente";
 import { formulariosPendientes } from "@/lib/formulario-a-mensajes";
-import { DESCANSO, horarioDelDia, hoyDurango, isoDesde, proximaApertura, sumarDias, textoLlamar } from "@/app/agenda/lib";
+import { DESCANSO, TRATAMIENTOS, horarioDelDia, hoyDurango, isoDesde, labelDe, proximaApertura, rangoDelDia, sumarDias, textoLlamar } from "@/app/agenda/lib";
+import { faltaColumna } from "@/lib/decision";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ const HORAS_PARA_RESPONDER = 10;
  *  1. Quién escribió en la noche y cuántas eran urgencias.
  *  2. Pacientes avisados por un bloqueo que no respondieron: se le deja un
  *     pendiente en su libreta ("Llamar a …") para el día en que abre.
+ *  3. Valoraciones marcadas "Lo va a pensar" hace 2 días: pendiente para llamarles.
  * Los avisos no llevan contenido (se ven con el celular bloqueado).
  */
 export async function GET(req) {
@@ -82,6 +84,12 @@ export async function GET(req) {
     porLlamar++;
   }
 
+  // 3. "Lo va a pensar" hace 2 días: pendiente en la libreta para llamarle
+  const porPensar = await llamarPorPensar(admin, hoy, fechaLibreta).catch((e) => {
+    console.error("[resumen] por pensar", e?.message || e);
+    return 0;
+  });
+
   if (telefonos.length) {
     const n = telefonos.length;
     await avisar(admin, {
@@ -99,5 +107,52 @@ export async function GET(req) {
       siempre: true,
     });
   }
-  return Response.json({ escribieron: telefonos.length, urgencias, porLlamar, fechaLibreta });
+  return Response.json({ escribieron: telefonos.length, urgencias, porLlamar, porPensar, fechaLibreta });
+}
+
+/** Días después de la valoración en que se le recuerda llamar a quien "lo va a pensar". */
+const DIAS_PARA_LLAMAR = 2;
+
+/**
+ * Valoraciones marcadas "Lo va a pensar" de hace 2 días o más (máx. 7, por si el consultorio cerró)
+ * sin tratamiento hecho ni otra cita después: "Llamar a Ana (618 123 4567): lo iba a pensar (Implantes)".
+ * Una vez por cita (citas.llamar_creado_en). Sin la migración de "decision" no hace nada.
+ */
+async function llamarPorPensar(admin, hoy, fechaLibreta) {
+  const { data: citas, error } = await admin
+    .from("citas")
+    .select("id, inicio, cotizado, realizado, paciente_id, paciente:pacientes(nombre, whatsapp)")
+    .eq("estado", "asistio")
+    .eq("decision", "pensara")
+    .is("llamar_creado_en", null)
+    .gte("inicio", rangoDelDia(sumarDias(hoy, -7)).desde)
+    .lt("inicio", rangoDelDia(sumarDias(hoy, -DIAS_PARA_LLAMAR)).hasta);
+  if (error) {
+    if (faltaColumna(error, "decision") || faltaColumna(error, "llamar_creado_en")) return 0;
+    throw error;
+  }
+  let n = 0;
+  for (const c of citas || []) {
+    const marcar = () => admin.from("citas").update({ llamar_creado_en: new Date().toISOString() }).eq("id", c.id);
+    const { count } = await admin
+      .from("citas")
+      .select("id", { count: "exact", head: true })
+      .eq("paciente_id", c.paciente_id)
+      .neq("estado", "cancelada")
+      .gt("inicio", c.inicio);
+    if (count || c.realizado?.length) {
+      await marcar(); // ya regresó o agendó: no hace falta llamar
+      continue;
+    }
+    const tel = String(c.paciente?.whatsapp || "").replace(/\D/g, "").slice(-10);
+    const telTexto = tel.length === 10 ? ` (${tel.slice(0, 3)} ${tel.slice(3, 6)} ${tel.slice(6)})` : "";
+    const que = (c.cotizado || []).map((t) => labelDe(TRATAMIENTOS, t)).join(" + ");
+    await admin.from("pendientes").insert({
+      fecha: fechaLibreta,
+      texto: `Llamar a ${c.paciente?.nombre || "paciente"}${telTexto}: lo iba a pensar${que ? ` (${que})` : ""}. ¿Le quedó alguna duda de su plan?`,
+    });
+    await marcar();
+    n++;
+  }
+  return n;
 }
