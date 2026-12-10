@@ -9,10 +9,10 @@ import { BUCKET, guardarMedia, supabaseServicio } from "@/lib/mensajes-servidor"
 import { ETIQUETAS } from "./lib";
 import { PLANTILLAS_SISTEMA, plantillasAMano, plantillasV2, rellenar, vigente } from "./plantillas";
 import { BOTONES_PLANTILLA, idBoton } from "@/lib/mi-cita";
-import { formatFechaLarga, formatHora, hoyDurango, minutosDelDia } from "@/app/agenda/lib";
+import { formatFechaLarga, formatHora, hoyDurango, minutosDelDia, sumarDias } from "@/app/agenda/lib";
 import { ARCHIVOS } from "./archivos";
 import { ETIQUETAS_DATO, ORIGINALES, VARIABLES, deCorchetes, esPropia } from "@/lib/asistente/respuestas";
-import { filtroDuro } from "@/lib/asistente";
+import { diasCerrados, disponibilidad, filtroDuro } from "@/lib/asistente";
 import { redirect } from "next/navigation";
 
 const FOTO_MAX = 4 * 1024 * 1024;
@@ -624,4 +624,53 @@ export async function juntarPacientesAction(telefono) {
   revalidatePath(`/crm/mensajes/${tel}`);
   revalidatePath("/agenda");
   return { ok: true, juntadas: otras.length + 1, nombre: cambios.nombre || queda.nombre };
+}
+
+// ─────────────────────────────────────────────────────────────
+//  "Ofrecer 2 horarios": cerrar con dos opciones concretas en vez de "si gusta le agendo"
+// ─────────────────────────────────────────────────────────────
+/**
+ * Dos horarios libres reales para una valoración (30 min), en días distintos: el primero
+ * que haya y otro en otra parte del día (mañana / tarde). No ofrece la comida del doctor,
+ * días bloqueados ni horas con menos de 1 h de anticipación (eso lo cuida `disponibilidad`).
+ * Sólo arma el texto: la Dra. Gaby lo revisa y lo manda ella.
+ */
+export async function ofrecerHorariosAction(nombre = "") {
+  const { user } = await sesion();
+  if (!user) return { error: "Tu sesión expiró. Vuelve a entrar." };
+  const admin = supabaseServicio();
+  const cerrados = await diasCerrados(admin);
+  const hoy = hoyDurango();
+  const minutos = (h) => {
+    const [hh, mm] = h.split(":").map(Number);
+    return hh * 60 + mm;
+  };
+  const opciones = [];
+  for (let i = 0; i < 21 && opciones.length < 2; i++) {
+    const fecha = sumarDias(hoy, i);
+    if (cerrados.has(fecha)) continue;
+    const d = await disponibilidad(admin, fecha);
+    if (!Array.isArray(d.horarios_libres) || !d.horarios_libres.length) continue;
+    if (!opciones.length) {
+      opciones.push({ fecha, hora: d.horarios_libres[0] });
+      continue;
+    }
+    // Segundo día: de preferencia en la otra parte del día que el primero
+    const primeroEnLaManana = minutos(opciones[0].hora) < 14 * 60;
+    const otra = d.horarios_libres.find((h) => (minutos(h) < 14 * 60) !== primeroEnLaManana);
+    opciones.push({ fecha, hora: otra || d.horarios_libres[0] });
+  }
+  if (!opciones.length) return { error: "No encontré horarios libres en las próximas 3 semanas. Revisa la agenda." };
+
+  const cuando = ({ fecha, hora }) => {
+    const dia = fecha === hoy ? "hoy" : fecha === sumarDias(hoy, 1) ? "mañana" : `el ${formatFechaLarga(fecha).replace(",", "")}`;
+    return `*${dia} a las ${hora}*`;
+  };
+  const saludo = String(nombre || "").trim().split(/\s+/)[0];
+  const quien = saludo && !/^\+?\d/.test(saludo) ? `${saludo}, ` : "";
+  const texto =
+    opciones.length === 2
+      ? `${quien}¿Le aparto su valoración con el Dr. Felipe ${cuando(opciones[0])} o ${cuando(opciones[1])}?`
+      : `${quien}¿Le aparto su valoración con el Dr. Felipe ${cuando(opciones[0])}?`;
+  return { texto };
 }
