@@ -46,7 +46,7 @@ export const PLANTILLAS = [
     soloV2: true,
     titulo: "Llenó el formulario de la página",
     texto:
-      "Hola {{1}}, gracias por llenar el formulario en nuestra página 😊\n\nEl primer paso es tu valoración: el Dr. Felipe Ramos revisa tu caso y te da un presupuesto claro, con *6 meses sin intereses*. ¿Te apartamos un horario?\n\nCédula profesional 2867590",
+      "Hola {{1}}, gracias por llenar el formulario en nuestra página 😊\n\nEl primer paso es tu valoración: el Dr. Felipe Ramos revisa tu caso y te da un presupuesto claro, con *6 meses sin intereses*. ¿Te apartamos un horario?",
     botones: ["Agendar valoración", "Tengo una duda", "Prefiero que me llamen"],
     campos: ["Nombre del paciente"],
   },
