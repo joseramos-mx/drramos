@@ -585,6 +585,43 @@ async function decidir(client, admin, { paciente, messages, contexto, puedeAgend
  * la llamada: si para cuando toca contestar ya llegó otro, se deja que
  * esa otra llamada conteste (así no hay respuestas dobles).
  */
+const normal = (t) =>
+  String(t || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * ¿La respuesta que se va a mandar repite la última del asistente, o es otra vez el "se cotiza
+ * a su medida" del precio de un tratamiento? Sólo cuenta si el paciente escribió algo en medio.
+ */
+/** Palabras de quien ya es paciente en tratamiento (estudios que le pidieron, seguimiento, su trabajo). */
+export function pareceEnTratamiento(texto) {
+  const t = normal(texto);
+  return /(que me (pidio|pidieron|mando|mandaron|indico)|me (lo |los |las )?pidio el (doctor|dr)|mi tratamiento|seguimiento|tomografia|mis (estudios|analisis|radiografias)|ya (tengo|traigo) (los|las|la|el|mis) (estudios|analisis|radiografia|radiografias|tomografia)|ya soy paciente|soy paciente del (doctor|dr)|mi (implante|corona|puente|protesis|placa|carilla|guarda) (se|me|ya|esta))/.test(t);
+}
+
+export function repiteLoMismo(orden, texto, ids = [], textos = {}) {
+  const ultimaAsistente = [...orden].reverse().find((m) => m.direccion === "salida" && m.via === "asistente");
+  if (!ultimaAsistente) return false;
+  const despues = orden.slice(orden.lastIndexOf(ultimaAsistente) + 1);
+  if (!despues.some((m) => m.direccion === "entrada")) return false;
+  const nuevo = normal(texto).slice(0, 70);
+  if (nuevo.length >= 20 && normal(ultimaAsistente.texto).includes(nuevo)) return true;
+  if (!(ids || []).includes("precio_tratamiento")) return false;
+  // Ya se le había dicho en esta plática que el tratamiento se cotiza en la valoración
+  const marca = normal(textos.precio_tratamiento).slice(0, 40);
+  return Boolean(marca) && orden.slice(-12).some((m) => m.direccion === "salida" && m.via === "asistente" && normal(m.texto).includes(marca));
+}
+
+const REGLAS_PLATICA = [
+  "Si hay VARIOS mensajes del paciente sin contestar, contesta lo que preguntó en todos, sobre todo en el ÚLTIMO (p. ej. si primero preguntó el costo y luego dónde están, contesta las dos cosas). No repitas una respuesta que ya le diste.",
+  "Si ya le ofreciste horarios, eligió uno y le pediste su nombre, y ahora ya lo dio (aunque en medio haya preguntado otra cosa, como la dirección), AGENDA de inmediato con ese día y hora y contesta también su pregunta. No vuelvas a empezar.",
+].join("\n");
+
 export async function atenderConAsistente(admin, telefono, waId) {
   if (!process.env.ANTHROPIC_API_KEY || !whatsappConfigurado()) return;
 
@@ -661,7 +698,10 @@ export async function atenderConAsistente(admin, telefono, waId) {
     const { data: editadas } = await admin.from("asistente_respuestas").select("*");
     const gracias = textosEfectivos(editadas || []).gracias;
     let contesto = false;
-    if (modo === "automatico" && gracias && ultimaSalida.texto !== gracias && !(await ellaLoTomo())) {
+    // "¡Con gusto!" una sola vez: si ya se le dijo en la última semana, no se repite cada día
+    const semana = Date.now() - 7 * 24 * 3600 * 1000;
+    const yaSeLeDijo = orden.some((m) => m.direccion === "salida" && m.texto === gracias && new Date(m.enviado_en).getTime() > semana);
+    if (modo === "automatico" && gracias && !yaSeLeDijo && !(await ellaLoTomo())) {
       const envio = await enviarTexto(telefono, gracias);
       if (!envio.error) {
         contesto = true;
@@ -698,6 +738,7 @@ export async function atenderConAsistente(admin, telefono, waId) {
     proximas?.length
       ? `Citas próximas de este paciente: ${proximas.map((c) => `${formatFechaLarga(hoyDurango(new Date(c.inicio)))} ${formatHora(minutosDelDia(c.inicio))} (${c.tipo})`).join("; ")}. ${modo === "automatico" ? "Si pregunta por ellas, quiere cambiarlas, cancelarlas o confirmarlas, usa cita_del_paciente. Si pide agendar (p. ej. toca \"Agendar valoración\"), NO preguntes día: usa cita_del_paciente con accion menu (el sistema le recuerda su cita y le ofrece cambiarla)." : "Si pregunta por ellas o quiere cambiarlas, pásalo a la Dra. Gaby."}`
       : "No tiene citas próximas.",
+    REGLAS_PLATICA,
     modo === "borrador" ? "MODO BORRADOR: la Dra. Gaby revisa todo antes de mandarlo. No agendas tú: ofrece horarios y ella confirma." : "",
   ]
     .filter(Boolean)
@@ -751,7 +792,11 @@ export async function atenderConAsistente(admin, telefono, waId) {
 
   const client = new Anthropic();
   let d;
-  try {
+  // Ya está en tratamiento ("ya tengo la tomografía que me pidió", "es seguimiento"): eso es de la
+  // Dra. Gaby. Se decide ANTES de preguntarle al modelo, porque el modelo puede agendar una valoración.
+  const enTratamiento = nuevas.some((m) => m.direccion === "entrada" && pareceEnTratamiento(m.texto));
+  if (enTratamiento) d = { tipo: "humano", motivo: "parece paciente en tratamiento (estudios, seguimiento)", urgente: false, acciones: [] };
+  else try {
     d = await decidir(client, admin, { paciente, messages: [...messages], contexto, puedeAgendar: modo === "automatico", tieneCita: Boolean(proximas?.length), textos, sistema });
   } catch (e) {
     // Sin despedida automática: si la llave falla o no hay saldo, a cada paciente le saldría sola.
@@ -833,12 +878,26 @@ export async function atenderConAsistente(admin, telefono, waId) {
   } else {
     texto = d.texto;
   }
+  // El paciente insistió y el robot le iba a repetir lo mismo (p. ej. "un más o menos" después de
+  // "cada tratamiento se cotiza a su medida"), o vuelve a preguntar el precio de un tratamiento:
+  // en vez de repetir como máquina, el chat pasa a la Dra. Gaby para que ella le explique.
+  if (["aprobada", "libre"].includes(d.tipo) && repiteLoMismo(orden, texto, d.ids, textos)) {
+    const insistio = { motivo: "el paciente insistió y el asistente iba a repetir la misma respuesta", urgente: false };
+    await yaRespondio(admin, paciente.ids || paciente.id);
+    await pasarAHumano(admin, paciente, telefono, insistio);
+    if (abiertoAhora(ahora, cerrados)) return registrar(admin, telefono, "paso_a_humano", { ...insistio, silencioso: true });
+    texto = textoAlPasar(textos, insistio, ahora, cerrados);
+    d = { ...d, ...insistio, tipo: "humano", ids: [] };
+  }
   // Primer mensaje de quien llegó de un anuncio de la campaña (A1-A4) y sólo pidió información:
   // en vez del saludo general va el texto de SU anuncio, con la foto del anuncio arriba.
   // Si preguntó algo concreto (costo, cita, un tratamiento…) se le contesta eso, como siempre.
   const anuncio = primerContacto ? anuncioDe(registros.find((r) => r.anuncio_id)?.anuncio_id) : null;
   const generico = d.tipo === "aprobada" && (d.ids || []).length > 0 && d.ids.every((id) => ["saludo", "mas_informacion"].includes(id));
-  const textoAnuncio = anuncio && generico ? textos[anuncio.respuesta] : null;
+  // Si en su primer mensaje preguntó algo concreto (¿dónde están?, ¿horario?, ¿costo?) no se le tapa
+  // con el texto del anuncio: va el saludo general y lo que el modelo contestó.
+  const preguntaConcreta = sinContestar.some((m) => /\?|d[oó]nde|ubica|direcci|horario|cu[aá]nto|precio|costo|durango/i.test(String(m.texto || "")));
+  const textoAnuncio = anuncio && generico && !preguntaConcreta ? textos[anuncio.respuesta] : null;
   if (textoAnuncio) texto = textoAnuncio;
   // Quien ya había escrito antes no recibe la presentación: al saludo general se le pone "¡Hola!"
   if (!primerContacto && generico && d.ids.includes("saludo") && texto && !/^\s*¡?hola/i.test(texto)) texto = `¡Hola! ${texto}`;
@@ -990,12 +1049,17 @@ export async function probarConversacion({ conversacion, agendaLlena = false, ci
     citaProxima
       ? `Citas próximas de este paciente: ${formatFechaLarga(sumarDias(hoyDurango(), 3))} 10:00 (valoracion). Si pregunta por ellas, quiere cambiarlas, cancelarlas o confirmarlas, usa cita_del_paciente. Si pide agendar (p. ej. toca "Agendar valoración"), NO preguntes día: usa cita_del_paciente con accion menu (el sistema le recuerda su cita y le ofrece cambiarla).`
       : "No tiene citas próximas.",
+    REGLAS_PLATICA,
     modo === "borrador" ? "MODO BORRADOR: la Dra. Gaby revisa todo antes de mandarlo. No agendas tú: ofrece horarios y ella confirma." : "",
   ]
     .filter(Boolean)
     .join("\n");
 
   let d;
+  const ultimaSalidaPrueba = [...filas].reverse().find((m) => m.direccion === "salida");
+  const nuevasPrueba = ultimaSalidaPrueba ? filas.slice(filas.lastIndexOf(ultimaSalidaPrueba) + 1) : filas;
+  if (nuevasPrueba.some((m) => m.direccion === "entrada" && pareceEnTratamiento(m.texto)))
+    return { tipo: "humano", accion: null, ids: [], urgente: false, motivo: "parece paciente en tratamiento", texto: textoAlPasar(textos, {}), borrador: null, agendadas: [], acciones: [], uso };
   try {
     d = await decidir(client, admin, {
       paciente: { id: "prueba", nombre, origen: null, etiquetas: [] },
@@ -1015,6 +1079,8 @@ export async function probarConversacion({ conversacion, agendaLlena = false, ci
     d.veredicto = problema ? { aprobado: false, motivo: problema } : await verificar(client, d.texto, ultimos, sistema).catch(() => ({ aprobado: false, motivo: "falló el verificador" }));
     if (!d.veredicto.aprobado) d = { ...d, tipo: "humano", motivo: `respuesta propia rechazada: ${d.veredicto.motivo}`, borrador: d.texto };
   }
+  if (["aprobada", "libre"].includes(d.tipo) && repiteLoMismo(filas, d.texto, d.ids, textos))
+    d = { ...d, tipo: "humano", motivo: "el paciente insistió y el asistente iba a repetir la misma respuesta", ids: [] };
   const texto =
     d.tipo === "humano"
       ? textoAlPasar(textos, d)
