@@ -59,7 +59,8 @@ export default async function ConversacionPage({ params }) {
   const repetidas = (fichas || []).filter((f) => !real || mismaPersona(f.nombre, real.nombre)).length;
   const ultimaEntrada = [...(mensajes || [])].reverse().find((m) => m.direccion === "entrada")?.enviado_en;
   const abierta = ventanaAbierta(ultimaEntrada);
-  const nombre = paciente?.nombre || `WhatsApp ${telefono.slice(-10)}`;
+  // Si la ficha del chat trae el nombre de WhatsApp (emojis…) y otra ficha suya ya tiene el real, se usa el real
+  const nombre = (nombreGenerico(paciente?.nombre) && real ? real.nombre : paciente?.nombre) || `WhatsApp ${telefono.slice(-10)}`;
   // Los teléfonos de prueba (ASISTENTE_TELEFONOS_PRUEBA) se ven como "Contesta solo": así sale "Devolver al asistente"
   const modo = await modoDe(supabase, config?.modo, telefono);
   // Lo lleva ella si lo tomó (o le pasaron el caso) hace menos de 8 h

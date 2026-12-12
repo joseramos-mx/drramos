@@ -534,22 +534,36 @@ export async function corregirPacienteAction(pacienteId, nombre, whatsapp, { jun
   const limpio = String(nombre || "").trim().replace(/\s+/g, " ");
   if (limpio.length < 2 || limpio.length > 80) return { error: "Escribe su nombre." };
   const digitos = String(whatsapp || "").replace(/\D+/g, "");
+  const { data: paciente } = await supabase.from("pacientes").select("id, whatsapp").eq("id", pacienteId).maybeSingle();
+  if (!paciente) return { error: "No encontramos a ese paciente." };
+  const anterior = normalizarTelefono(paciente.whatsapp);
+
+  // Sólo el nombre (paciente de la agenda sin WhatsApp, número vacío): antes pedía el número y no guardaba
+  if (!digitos && !anterior) {
+    const { error } = await supabase.from("pacientes").update({ nombre: limpio }).eq("id", paciente.id);
+    if (error) return { error: "No se pudo guardar. Intenta de nuevo." };
+    revalidatePath("/agenda");
+    revalidatePath("/crm/mensajes");
+    return { ok: true, telefono: null };
+  }
   if (!telefonoValido(digitos)) {
     return { error: "El número debe tener 10 dígitos, por ejemplo 618 123 4567 (si es de otro país, con su código: +1 714 319 1473)." };
   }
   const tel = normalizarTelefono(digitos);
-
-  const { data: paciente } = await supabase.from("pacientes").select("id, whatsapp").eq("id", pacienteId).maybeSingle();
-  if (!paciente) return { error: "No encontramos a ese paciente." };
-  const anterior = normalizarTelefono(paciente.whatsapp);
 
   if (tel !== anterior) {
     const { data: otro } = await supabase.from("pacientes").select("nombre").eq("whatsapp", tel).neq("id", paciente.id).limit(1).maybeSingle();
     if (otro && !juntar) return { error: `Ese número ya es de ${otro.nombre || "otro paciente"}.`, duplicado: otro.nombre || "otro paciente" };
   }
 
-  const { error } = await supabase.from("pacientes").update({ nombre: limpio, whatsapp: tel }).eq("id", paciente.id);
-  if (error) return { error: "No se pudo guardar. Intenta de nuevo." };
+  const { data: guardado, error } = await supabase.from("pacientes").update({ nombre: limpio, whatsapp: tel }).eq("id", paciente.id).select("id");
+  if (error || !guardado?.length) return { error: "No se pudo guardar. Intenta de nuevo." };
+  // La otra ficha del mismo número con el nombre de WhatsApp (la del chat, con emojis o usuario) es la
+  // misma persona: también se le pone el nombre. Antes se cambiaba en la Agenda y el chat seguía igual.
+  const admin2 = supabaseServicio();
+  const { data: hermanas } = await admin2.from("pacientes").select("id, nombre").eq("whatsapp", tel).neq("id", paciente.id);
+  const genericas = (hermanas || []).filter((h) => nombreGenerico(h.nombre)).map((h) => h.id);
+  if (genericas.length) await admin2.from("pacientes").update({ nombre: limpio }).in("id", genericas);
 
   if (anterior && tel !== anterior) {
     // El chat se mueve con el paciente (los mensajes sólo los escribe el servidor)

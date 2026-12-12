@@ -109,7 +109,7 @@ const HERRAMIENTAS = [
         fecha: { type: "string", description: "AAAA-MM-DD" },
         hora: { type: "string", description: "HH:MM en 24 h, por ejemplo 16:30" },
         nombre_completo: { type: "string" },
-        motivo: { type: "string", description: "Qué le gustaría mejorar, en sus palabras" },
+        motivo: { type: "string", description: "Qué le gustaría mejorar, en sus palabras. Si no lo dijo, escribe \"no lo dijo\" (NO lo vuelvas a preguntar: eso no detiene la cita)" },
         como_nos_conocio: { type: "string", enum: [...ORIGENES, "no_dijo"] },
       },
       required: ["fecha", "hora", "nombre_completo", "motivo", "como_nos_conocio"],
@@ -649,6 +649,7 @@ export function repiteLoMismo(orden, texto, ids = [], textos = {}) {
 const REGLAS_PLATICA = [
   "Si hay VARIOS mensajes del paciente sin contestar, contesta lo que preguntó en todos, sobre todo en el ÚLTIMO (p. ej. si primero preguntó el costo y luego dónde están, contesta las dos cosas). No repitas una respuesta que ya le diste.",
   "Si ya le ofreciste horarios, eligió uno y le pediste su nombre, y ahora ya lo dio (aunque en medio haya preguntado otra cosa, como la dirección), AGENDA de inmediato con ese día y hora y contesta también su pregunta. No vuelvas a empezar.",
+  "En cuanto tengas día, hora y nombre, AGENDA con agendar_valoracion en ese mismo turno. Nunca contestes \"le confirmo\" o \"queda agendada\" sin haber llamado a agendar_valoracion: la cita sólo existe si la herramienta respondió ok. Si no dijo qué quiere mejorar, motivo = \"no lo dijo\".",
 ].join("\n");
 
 export async function atenderConAsistente(admin, telefono, waId) {
