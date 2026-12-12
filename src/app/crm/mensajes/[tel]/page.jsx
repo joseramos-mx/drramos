@@ -11,6 +11,7 @@ import { plantillasV2 } from "../plantillas";
 import QuienAtiende from "./quien-atiende";
 import { modoDe } from "@/lib/asistente/modo";
 import YaQuedo from "./ya-quedo";
+import { mismaPersona, nombreGenerico } from "@/lib/nombre-paciente";
 import { esperaRespuesta } from "../lib";
 
 export const dynamic = "force-dynamic";
@@ -53,10 +54,13 @@ export default async function ConversacionPage({ params }) {
 
   // El mismo número puede estar en dos fichas (chat y agenda): se usa la primera y se ofrece juntarlas
   const paciente = fichas?.[0] || null;
-  const repetidas = (fichas || []).length;
+  // (otra persona con el mismo número, p. ej. la mamá que agendó su hija, no cuenta como repetida)
+  const real = (fichas || []).find((f) => !nombreGenerico(f.nombre));
+  const repetidas = (fichas || []).filter((f) => !real || mismaPersona(f.nombre, real.nombre)).length;
   const ultimaEntrada = [...(mensajes || [])].reverse().find((m) => m.direccion === "entrada")?.enviado_en;
   const abierta = ventanaAbierta(ultimaEntrada);
-  const nombre = paciente?.nombre || `WhatsApp ${telefono.slice(-10)}`;
+  // Si la ficha del chat trae el nombre de WhatsApp (emojis…) y otra ficha suya ya tiene el real, se usa el real
+  const nombre = (nombreGenerico(paciente?.nombre) && real ? real.nombre : paciente?.nombre) || `WhatsApp ${telefono.slice(-10)}`;
   // Los teléfonos de prueba (ASISTENTE_TELEFONOS_PRUEBA) se ven como "Contesta solo": así sale "Devolver al asistente"
   const modo = await modoDe(supabase, config?.modo, telefono);
   // Lo lleva ella si lo tomó (o le pasaron el caso) hace menos de 8 h

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   COMIDA,
   DENTISTAS,
@@ -188,7 +189,11 @@ export default function AgendaDia({ fecha, citas: todasLasCitas, pendientes, pre
                     className="pointer-events-none absolute inset-x-0 flex justify-end bg-[repeating-linear-gradient(135deg,rgba(28,26,23,0.045)_0_8px,transparent_8px_16px)] px-2 pt-1"
                     style={{ top: ((desde - abre) / SLOT_MIN) * rowPx.alto, height: ((hasta - desde) / SLOT_MIN) * rowPx.alto }}
                   >
-                    <span className="text-[12px] font-semibold text-[#9a9388]">{f.motivo}</span>
+                    {f.id === "comida" || soloLectura ? (
+                      <span className="text-[12px] font-semibold text-[#9a9388]">{f.motivo}</span>
+                    ) : (
+                      <QuitarFranja f={f} demo={demo} />
+                    )}
                   </div>
                 );
               })}
@@ -443,9 +448,41 @@ function EventoBloque({ e, abre, rowPx, onClick }) {
   );
 }
 
+/**
+ * Etiqueta de la franja bloqueada dentro de la agenda: se toca para quitar el bloqueo (dos toques:
+ * "Bloqueado · Quitar" → "¿Quitar el bloqueo?"). Antes la franja no se podía tocar y la
+ * Dra. Gaby no encontraba cómo desbloquear.
+ */
+function QuitarFranja({ f, demo }) {
+  const router = useRouter();
+  const [seguro, setSeguro] = useState(false);
+  const [pending, start] = useTransition();
+  const [error, setError] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={pending}
+      onClick={() => {
+        if (!seguro) return setSeguro(true);
+        start(async () => {
+          const r = demo ? { ok: true } : await quitarBloqueoAction(f.id);
+          if (r?.error) return setError(true);
+          router.refresh();
+        });
+      }}
+      onBlur={() => setSeguro(false)}
+      className={`pointer-events-auto h-8 rounded-full px-3 text-[13px] font-semibold ${seguro ? "bg-[#1c1a17] text-white" : "bg-white text-[#5b544a] shadow-sm"}`}
+    >
+      {pending ? "Quitando…" : error ? "No se pudo, intenta de nuevo" : seguro ? "¿Quitar el bloqueo?" : `${f.motivo} · Quitar`}
+    </button>
+  );
+}
+
 /** Aviso arriba de la agenda cuando el día (o unas horas) está bloqueado. */
 function AvisoBloqueo({ b, soloLectura, demo }) {
+  const router = useRouter();
   const [quitado, setQuitado] = useState(false);
+  const [error, setError] = useState(false);
   if (quitado) return null;
   return (
     <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-[#f2efe9] px-5 py-3">
@@ -459,12 +496,14 @@ function AvisoBloqueo({ b, soloLectura, demo }) {
         <button
           type="button"
           onClick={async () => {
-            if (!demo) await quitarBloqueoAction(b.id);
+            const r = demo ? { ok: true } : await quitarBloqueoAction(b.id);
+            if (r?.error) return setError(true);
             setQuitado(true);
+            router.refresh();
           }}
           className="h-10 shrink-0 rounded-full bg-white px-4 text-[15px] font-semibold text-[#1c1a17]"
         >
-          Quitar
+          {error ? "No se pudo, otra vez" : "Quitar"}
         </button>
       )}
     </div>

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { corregirPacienteAction } from "./actions";
+import { citaDeOtraPersonaAction } from "@/app/agenda/actions";
 import { telefonoBonito } from "@/lib/telefono";
 
 /** Número como se escribe: 618 123 4567 (sin el 52); extranjeros con su código (+1 714 …). */
@@ -11,8 +12,9 @@ const bonito = (tel) => telefonoBonito(tel);
 /**
  * Formulario para corregir el nombre o el número de un paciente (chat ⋮ y Agenda).
  * `irAlChat`: si cambió el número, abre el chat en el número nuevo.
+ * `citaId` (desde la Agenda): ofrece "Esta cita es de otra persona" (mismo número, otra ficha).
  */
-export default function CorregirPaciente({ pacienteId, nombre, telefono, onListo, irAlChat = false }) {
+export default function CorregirPaciente({ pacienteId, nombre, telefono, onListo, irAlChat = false, citaId = null }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState(null);
@@ -25,9 +27,16 @@ export default function CorregirPaciente({ pacienteId, nombre, telefono, onListo
       className="flex flex-col gap-4 px-5 pb-6"
       onSubmit={(e) => {
         e.preventDefault();
-        const juntar = e.nativeEvent?.submitter?.value === "juntar";
+        const boton = e.nativeEvent?.submitter?.value;
+        const juntar = boton === "juntar";
         setError(null);
         start(async () => {
+          if (boton === "otra" && citaId) {
+            const r = await citaDeOtraPersonaAction(citaId, n);
+            if (r?.error) return setError(r.error);
+            onListo();
+            return router.refresh();
+          }
           const r = await corregirPacienteAction(pacienteId, n, t, { juntar });
           setDuplicado(r?.duplicado || null);
           if (r?.error) return setError(r.error);
@@ -55,6 +64,16 @@ export default function CorregirPaciente({ pacienteId, nombre, telefono, onListo
       <button type="submit" disabled={pending} className="h-14 rounded-full bg-[#1c1a17] text-[18px] font-semibold text-white disabled:opacity-60">
         {pending ? "Guardando…" : "Guardar"}
       </button>
+      {citaId && (
+        <>
+          <button type="submit" value="otra" disabled={pending} className="h-14 rounded-full border-2 border-[#1c1a17]/15 bg-white text-[17px] font-semibold text-[#1c1a17] disabled:opacity-60">
+            Esta cita es de otra persona
+          </button>
+          <p className="text-[15px] leading-snug text-[#7a7368]">
+            Úsalo cuando alguien agendó a un familiar con su mismo número (por ejemplo, la hija a su mamá): escribe arriba el nombre de quien viene y toca este botón. Se le pasa esta cita a esa persona y la otra ficha no cambia.
+          </p>
+        </>
+      )}
     </form>
   );
 }

@@ -9,6 +9,7 @@ import Buscador from "./buscador";
 import NuevoChat from "./nuevo-chat";
 import Resultados from "./resultados";
 import Avisos from "./avisos";
+import { nombreGenerico } from "@/lib/nombre-paciente";
 import Lista, { filtrar, filtrosDe } from "./lista";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,15 @@ export default async function MensajesPage({ searchParams }) {
   if (error) ({ data: mensajes, error } = await leer(base));
 
   const todas = conversaciones(mensajes || []);
+  // Chats con nombre de WhatsApp (emojis, "joseanguloinsunsa"…): si en la Agenda ya tiene su nombre
+  // real en otra ficha con el mismo número, se muestra ése
+  const sinNombre = todas.filter((c) => nombreGenerico(c.nombre)).map((c) => c.telefono);
+  if (sinNombre.length) {
+    const { data: fichas } = await supabase.from("pacientes").select("whatsapp, nombre").in("whatsapp", sinNombre.slice(0, 500));
+    const reales = new Map();
+    for (const p of fichas || []) if (!nombreGenerico(p.nombre) && !reales.has(p.whatsapp)) reales.set(p.whatsapp, p.nombre);
+    for (const c of todas) if (reales.has(c.telefono) && nombreGenerico(c.nombre)) c.nombre = reales.get(c.telefono);
+  }
   const lista = filtrar(todas, f);
   const busqueda = q?.trim() ? buscar(todas, mensajes || [], q) : null;
 

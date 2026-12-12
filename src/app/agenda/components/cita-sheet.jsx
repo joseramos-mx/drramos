@@ -307,6 +307,7 @@ function DetalleCita({ fecha, cita, onDone }) {
             pacienteId={cita.paciente.id}
             nombre={cita.paciente.nombre}
             telefono={wa || ""}
+            citaId={cita.id}
             onListo={() => {
               setCorrigiendo(false);
               onDone?.();
