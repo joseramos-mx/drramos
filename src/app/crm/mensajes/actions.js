@@ -668,9 +668,10 @@ export async function ofrecerHorariosAction(nombre = "") {
   };
   const saludo = String(nombre || "").trim().split(/\s+/)[0];
   const quien = saludo && !/^\+?\d/.test(saludo) ? `${saludo}, ` : "";
+  const le = quien ? "¿le" : "¿Le"; // después de "Luz, " va en minúscula
   const texto =
     opciones.length === 2
-      ? `${quien}¿Le aparto su valoración con el Dr. Felipe ${cuando(opciones[0])} o ${cuando(opciones[1])}?`
-      : `${quien}¿Le aparto su valoración con el Dr. Felipe ${cuando(opciones[0])}?`;
+      ? `${quien}${le} aparto su valoración con el Dr. Felipe ${cuando(opciones[0])} o ${cuando(opciones[1])}?`
+      : `${quien}${le} aparto su valoración con el Dr. Felipe ${cuando(opciones[0])}?`;
   return { texto };
 }
