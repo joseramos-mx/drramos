@@ -585,6 +585,32 @@ async function decidir(client, admin, { paciente, messages, contexto, puedeAgend
  * la llamada: si para cuando toca contestar ya llegó otro, se deja que
  * esa otra llamada conteste (así no hay respuestas dobles).
  */
+const normal = (t) =>
+  String(t || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * ¿La respuesta que se va a mandar repite la última del asistente, o es otra vez el "se cotiza
+ * a su medida" del precio de un tratamiento? Sólo cuenta si el paciente escribió algo en medio.
+ */
+export function repiteLoMismo(orden, texto, ids = [], textos = {}) {
+  const ultimaAsistente = [...orden].reverse().find((m) => m.direccion === "salida" && m.via === "asistente");
+  if (!ultimaAsistente) return false;
+  const despues = orden.slice(orden.lastIndexOf(ultimaAsistente) + 1);
+  if (!despues.some((m) => m.direccion === "entrada")) return false;
+  const nuevo = normal(texto).slice(0, 70);
+  if (nuevo.length >= 20 && normal(ultimaAsistente.texto).includes(nuevo)) return true;
+  if (!(ids || []).includes("precio_tratamiento")) return false;
+  // Ya se le había dicho en esta plática que el tratamiento se cotiza en la valoración
+  const marca = normal(textos.precio_tratamiento).slice(0, 40);
+  return Boolean(marca) && orden.slice(-12).some((m) => m.direccion === "salida" && m.via === "asistente" && normal(m.texto).includes(marca));
+}
+
 export async function atenderConAsistente(admin, telefono, waId) {
   if (!process.env.ANTHROPIC_API_KEY || !whatsappConfigurado()) return;
 
@@ -833,6 +859,17 @@ export async function atenderConAsistente(admin, telefono, waId) {
   } else {
     texto = d.texto;
   }
+  // El paciente insistió y el robot le iba a repetir lo mismo (p. ej. "un más o menos" después de
+  // "cada tratamiento se cotiza a su medida"), o vuelve a preguntar el precio de un tratamiento:
+  // en vez de repetir como máquina, el chat pasa a la Dra. Gaby para que ella le explique.
+  if (["aprobada", "libre"].includes(d.tipo) && repiteLoMismo(orden, texto, d.ids, textos)) {
+    const insistio = { motivo: "el paciente insistió y el asistente iba a repetir la misma respuesta", urgente: false };
+    await yaRespondio(admin, paciente.ids || paciente.id);
+    await pasarAHumano(admin, paciente, telefono, insistio);
+    if (abiertoAhora(ahora, cerrados)) return registrar(admin, telefono, "paso_a_humano", { ...insistio, silencioso: true });
+    texto = textoAlPasar(textos, insistio, ahora, cerrados);
+    d = { ...d, ...insistio, tipo: "humano", ids: [] };
+  }
   // Primer mensaje de quien llegó de un anuncio de la campaña (A1-A4) y sólo pidió información:
   // en vez del saludo general va el texto de SU anuncio, con la foto del anuncio arriba.
   // Si preguntó algo concreto (costo, cita, un tratamiento…) se le contesta eso, como siempre.
@@ -1015,6 +1052,8 @@ export async function probarConversacion({ conversacion, agendaLlena = false, ci
     d.veredicto = problema ? { aprobado: false, motivo: problema } : await verificar(client, d.texto, ultimos, sistema).catch(() => ({ aprobado: false, motivo: "falló el verificador" }));
     if (!d.veredicto.aprobado) d = { ...d, tipo: "humano", motivo: `respuesta propia rechazada: ${d.veredicto.motivo}`, borrador: d.texto };
   }
+  if (["aprobada", "libre"].includes(d.tipo) && repiteLoMismo(filas, d.texto, d.ids, textos))
+    d = { ...d, tipo: "humano", motivo: "el paciente insistió y el asistente iba a repetir la misma respuesta", ids: [] };
   const texto =
     d.tipo === "humano"
       ? textoAlPasar(textos, d)
