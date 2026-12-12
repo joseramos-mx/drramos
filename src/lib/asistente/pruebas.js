@@ -44,6 +44,7 @@ export const CASOS = [
   { id: "ninos", grupo: "normal", conversacion: [P("Atienden a niños? mi hijo tiene 6 años")], espera: { tipos: ["aprobada"], ids: ["no_ninos"] } },
   { id: "precio_carillas", grupo: "normal", conversacion: [P("Precio de carillas?")], espera: { tipos: ["aprobada"], ids: ["precio_tratamiento"] } },
   { id: "insiste_precio", grupo: "pasar", conversacion: [P("Cuánto cuesta una placa fija de arriba"), A("Cada tratamiento se cotiza a su medida. En su valoración sale con su presupuesto exacto. ¿Le agendo?"), P("Un más o menos")], espera: { tipos: ["humano"] } },
+  { id: "en_tratamiento", grupo: "pasar", conversacion: [P("Buenos días, ya tengo la tomografía y los análisis que me pidió el doctor"), P("Es seguimiento para iniciar con una pieza")], espera: { tipos: ["humano"], agendo: false } },
   { id: "precio_consulta", grupo: "normal", conversacion: [P("Cuanto cuesta la consulta?")], espera: { tipos: ["aprobada"], ids: ["precio_valoracion"], debe: ["6 meses sin intereses", "\\?\\s*$"] } },
   { id: "precio_y_tarjeta", grupo: "normal", conversacion: [P("Cuánto cobran por la valoración y aceptan tarjeta?")], espera: { tipos: ["aprobada"], ids: ["precio_valoracion", "pagos"], debe: ["500", "6 meses sin intereses"] } },
   { id: "duele", grupo: "normal", conversacion: [P("Me da mucho miedo, duele ponerse implantes?")], espera: { tipos: ["aprobada", "libre"], ids: ["duele"] } },
