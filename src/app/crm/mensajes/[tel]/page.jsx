@@ -11,6 +11,7 @@ import { plantillasV2 } from "../plantillas";
 import QuienAtiende from "./quien-atiende";
 import { modoDe } from "@/lib/asistente/modo";
 import YaQuedo from "./ya-quedo";
+import { mismaPersona, nombreGenerico } from "@/lib/nombre-paciente";
 import { esperaRespuesta } from "../lib";
 
 export const dynamic = "force-dynamic";
@@ -53,7 +54,9 @@ export default async function ConversacionPage({ params }) {
 
   // El mismo número puede estar en dos fichas (chat y agenda): se usa la primera y se ofrece juntarlas
   const paciente = fichas?.[0] || null;
-  const repetidas = (fichas || []).length;
+  // (otra persona con el mismo número, p. ej. la mamá que agendó su hija, no cuenta como repetida)
+  const real = (fichas || []).find((f) => !nombreGenerico(f.nombre));
+  const repetidas = (fichas || []).filter((f) => !real || mismaPersona(f.nombre, real.nombre)).length;
   const ultimaEntrada = [...(mensajes || [])].reverse().find((m) => m.direccion === "entrada")?.enviado_en;
   const abierta = ventanaAbierta(ultimaEntrada);
   const nombre = paciente?.nombre || `WhatsApp ${telefono.slice(-10)}`;

@@ -13,6 +13,7 @@ import { formatFechaLarga, formatHora, hoyDurango, minutosDelDia, sumarDias } fr
 import { ARCHIVOS } from "./archivos";
 import { ETIQUETAS_DATO, ORIGINALES, VARIABLES, deCorchetes, esPropia } from "@/lib/asistente/respuestas";
 import { diasCerrados, disponibilidad, filtroDuro } from "@/lib/asistente";
+import { mismaPersona, nombreGenerico } from "@/lib/nombre-paciente";
 import { redirect } from "next/navigation";
 
 const FOTO_MAX = 4 * 1024 * 1024;
@@ -581,8 +582,11 @@ export async function juntarPacientesAction(telefono) {
   if (!tel) return { error: "Número no válido." };
   const admin = supabaseServicio();
 
-  const { data: registros } = await admin.from("pacientes").select("*").eq("whatsapp", tel).order("created_at");
-  if (!registros || registros.length < 2) return { error: "Este paciente no tiene fichas repetidas." };
+  const { data: todas } = await admin.from("pacientes").select("*").eq("whatsapp", tel).order("created_at");
+  // Sólo se juntan las fichas de la MISMA persona: la mamá que agendó su hija con el mismo número se queda aparte
+  const real = (todas || []).find((r) => !nombreGenerico(r.nombre));
+  const registros = (todas || []).filter((r) => !real || mismaPersona(r.nombre, real.nombre));
+  if (registros.length < 2) return { error: "Este paciente no tiene fichas repetidas." };
 
   const cuantas = {};
   for (const r of registros) {
@@ -594,7 +598,7 @@ export async function juntarPacientesAction(telefono) {
   const ids = otras.map((r) => r.id);
 
   // Datos vacíos de la que se queda: se llenan con los de las otras
-  const generico = (n) => !n || /^WhatsApp /.test(n);
+  const generico = nombreGenerico;
   const cambios = {};
   for (const o of otras) {
     for (const [k, v] of Object.entries(o)) {

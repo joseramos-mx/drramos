@@ -9,6 +9,7 @@ import { normalizarTelefono } from "@/lib/telefono";
 import { supabaseServicio } from "@/lib/mensajes-servidor";
 import { mandarPlantillaCita } from "@/lib/avisos-cita";
 import { DECISION_OK, faltaColumna } from "@/lib/decision";
+import { mismaPersona, nombreGenerico } from "@/lib/nombre-paciente";
 import {
   DENTISTAS,
   TIPOS,
@@ -251,11 +252,15 @@ async function resolverPaciente(supabase, formData) {
   if (!nombre) return { error: "Escribe el nombre del paciente." };
   if (origen && !ORIGENES_OK.has(origen)) return { error: "Origen inválido." };
 
-  // Si ya existe (p. ej. lo creó WhatsApp al escribir), se reutiliza
+  // Si ya existe (p. ej. lo creó WhatsApp al escribir), se reutiliza, pero SÓLO si es la misma
+  // persona: una hija puede agendar para ella y para su mamá desde su número (cada una su ficha)
   if (whatsapp) {
-    const { data: existente } = await supabase
-      .from("pacientes").select("id").eq("whatsapp", whatsapp).limit(1).maybeSingle();
-    if (existente) return existente.id;
+    const { data: existentes } = await supabase.from("pacientes").select("id, nombre").eq("whatsapp", whatsapp).order("created_at");
+    const misma = (existentes || []).find((e) => mismaPersona(e.nombre, nombre));
+    if (misma) {
+      if (nombreGenerico(misma.nombre)) await supabase.from("pacientes").update({ nombre }).eq("id", misma.id);
+      return misma.id;
+    }
   }
 
   const { data: nuevo, error } = await supabase
@@ -554,4 +559,39 @@ export async function agregarFestivosAction() {
   }
   revalidatePath("/agenda");
   return { ok: true, agregados: nuevos.length };
+}
+
+/**
+ * "Esta cita es de otra persona": la hija agendó a su mamá con su número y la cita quedó a nombre
+ * de la hija. Se crea (o reutiliza) la ficha de la otra persona con el MISMO número y se le pasa
+ * esta cita. La ficha de la hija y sus otras citas no se tocan.
+ */
+export async function citaDeOtraPersonaAction(citaId, nombre) {
+  const supabase = createClient(await cookies());
+  const limpio = String(nombre || "").trim().replace(/\s+/g, " ");
+  if (limpio.length < 2 || limpio.length > 80) return { error: "Escribe el nombre de la persona que viene a esta cita." };
+  const { data: cita } = await supabase.from("citas").select("id, paciente:pacientes(id, nombre, whatsapp, origen)").eq("id", String(citaId)).maybeSingle();
+  if (!cita?.paciente) return { error: "No encontramos esa cita." };
+  if (mismaPersona(cita.paciente.nombre, limpio) && !nombreGenerico(cita.paciente.nombre)) {
+    return { error: `La cita ya está a nombre de ${cita.paciente.nombre}. Si el nombre está mal escrito, usa "Guardar".` };
+  }
+  let pacienteId = null;
+  if (cita.paciente.whatsapp) {
+    const { data: mismas } = await supabase.from("pacientes").select("id, nombre").eq("whatsapp", cita.paciente.whatsapp).neq("id", cita.paciente.id);
+    pacienteId = (mismas || []).find((p) => !nombreGenerico(p.nombre) && mismaPersona(p.nombre, limpio))?.id || null;
+  }
+  if (!pacienteId) {
+    const { data: nueva, error } = await supabase
+      .from("pacientes")
+      .insert({ nombre: limpio, whatsapp: cita.paciente.whatsapp || null, origen: cita.paciente.origen || null })
+      .select("id")
+      .single();
+    if (error) return { error: "No se pudo guardar. Intenta de nuevo." };
+    pacienteId = nueva.id;
+  }
+  const { error } = await supabase.from("citas").update({ paciente_id: pacienteId, updated_at: new Date().toISOString() }).eq("id", cita.id);
+  if (error) return { error: "No se pudo pasar la cita. Intenta de nuevo." };
+  revalidatePath("/agenda");
+  revalidatePath("/crm/mensajes");
+  return { ok: true };
 }

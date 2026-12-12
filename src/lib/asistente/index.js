@@ -28,6 +28,7 @@ import { enviarTexto, mostrarEscribiendo, whatsappConfigurado } from "@/lib/what
 import { avisar } from "@/lib/mensajes-servidor";
 import { botonesPara, enviarConMenu } from "@/lib/menu";
 import { atenderBotonCita, botonDeAccion, yaRespondio } from "@/lib/mi-cita";
+import { mismaPersona, nombreGenerico } from "@/lib/nombre-paciente";
 import {
   SLOT_MIN,
   esFechaValida,
@@ -363,7 +364,24 @@ export async function disponibilidad(admin, fecha, { duracion = SLOT_MIN, ignora
   return { fecha, dia: formatFechaLarga(fecha), horarios_libres: libres.length ? libres : "Sin horarios libres ese día" };
 }
 
-async function agendar(admin, paciente, a) {
+async function agendar(admin, pacienteChat, a) {
+  // Cita para un familiar ("y otra para mi mamá, María López"): el nombre que dio no es el de la
+  // ficha del chat → la cita va a la ficha de ESA persona (mismo número), no se encima en la de quien escribe
+  let paciente = pacienteChat;
+  const nombreDado = String(a.nombre_completo || "").trim().slice(0, 120);
+  if (pacienteChat.whatsapp && nombreDado && !nombreGenerico(pacienteChat.nombre) && !mismaPersona(pacienteChat.nombre, nombreDado)) {
+    const { data: fichas } = await admin.from("pacientes").select("id, nombre, origen, etiquetas").eq("whatsapp", pacienteChat.whatsapp || "");
+    let otra = (fichas || []).find((f) => !nombreGenerico(f.nombre) && mismaPersona(f.nombre, nombreDado));
+    if (!otra) {
+      const { data: nueva } = await admin
+        .from("pacientes")
+        .insert({ nombre: nombreDado, whatsapp: pacienteChat.whatsapp, origen: pacienteChat.origen || null, atiende: "asistente" })
+        .select("id, nombre, origen, etiquetas")
+        .single();
+      otra = nueva;
+    }
+    if (otra) paciente = { ...otra, ids: [otra.id] };
+  }
   const fecha = a.fecha;
   const [h, mm] = String(a.hora).split(":").map(Number);
   const inicioMin = h * 60 + (mm || 0);
@@ -604,6 +622,17 @@ export function pareceEnTratamiento(texto) {
   return /(que me (pidio|pidieron|mando|mandaron|indico)|me (lo |los |las )?pidio el (doctor|dr)|mi tratamiento|seguimiento|tomografia|mis (estudios|analisis|radiografias)|ya (tengo|traigo) (los|las|la|el|mis) (estudios|analisis|radiografia|radiografias|tomografia)|ya soy paciente|soy paciente del (doctor|dr)|mi (implante|corona|puente|protesis|placa|carilla|guarda) (se|me|ya|esta))/.test(t);
 }
 
+/** Id de la respuesta aprobada idéntica (sin contar acentos, signos ni mayúsculas) a este texto, o null. */
+export function aprobadaIgual(texto, textos = {}) {
+  const t = normal(texto);
+  if (t.length < 15) return null;
+  for (const [id, v] of Object.entries(textos)) {
+    if (typeof v !== "string" || /\{|\[/.test(v)) continue; // las que llevan datos ({dia}, [HORA]) no
+    if (normal(v) === t) return id;
+  }
+  return null;
+}
+
 export function repiteLoMismo(orden, texto, ids = [], textos = {}) {
   const ultimaAsistente = [...orden].reverse().find((m) => m.direccion === "salida" && m.via === "asistente");
   if (!ultimaAsistente) return false;
@@ -649,7 +678,7 @@ export async function atenderConAsistente(admin, telefono, waId) {
   // El mismo teléfono puede estar en dos registros (el del chat y el de la agenda): se ven sus citas en todos
   const { data: registros } = await admin
     .from("pacientes")
-    .select("id, nombre, origen, etiquetas, atiende, atiende_desde, primer_mensaje_en, anuncio_id")
+    .select("id, nombre, whatsapp, origen, etiquetas, atiende, atiende_desde, primer_mensaje_en, anuncio_id")
     .eq("whatsapp", telefono)
     .order("created_at");
   if (!registros?.length) return;
@@ -812,6 +841,13 @@ export async function atenderConAsistente(admin, telefono, waId) {
     const problema = filtroDuro(txt);
     return problema ? { aprobado: false, motivo: problema } : await verificar(client, txt, ultimos, sistema).catch(() => ({ aprobado: false, motivo: "falló el verificador" }));
   };
+  // Escribió como "propia" una respuesta que en realidad es una aprobada (p. ej. "¿Le acomoda más
+  // entre semana o el sábado en la mañana?" tras tocar "Agendar valoración"): se manda como aprobada.
+  // Antes quedaba de borrador para la Dra. Gaby y, de noche, al paciente no le llegaba nada.
+  if (d.tipo === "libre") {
+    const id = aprobadaIgual(d.texto, textos);
+    if (id) d = { ...d, tipo: "aprobada", ids: [id] };
+  }
   if (d.tipo === "libre") {
     let veredicto = await revisar(d.texto);
     // Segunda oportunidad antes de pasarle el chat a la Dra. Gaby: que la respuesta siga la

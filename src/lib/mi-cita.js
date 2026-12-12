@@ -35,6 +35,7 @@ import { diasCerrados, disponibilidad, pasarAHumano, textoAlPasar } from "@/lib/
 import { textosEfectivos } from "@/lib/asistente/respuestas";
 import { atenderMenu } from "@/lib/menu";
 import { SLOT_MIN, abiertoAhora, esFechaValida, formatFechaLarga, formatHora, hoyDurango, isoDesde, minutosDelDia, sumarDias } from "@/app/agenda/lib";
+import { primerNombre as nombreParaSaludo } from "@/lib/nombre-paciente";
 import { modoDe } from "@/lib/asistente/modo";
 
 const MAX_CAMBIOS = 2;
@@ -173,7 +174,7 @@ export const yaRespondio = (admin, pacienteId) =>
   admin.from("citas").update({ aviso_bloqueo_en: null }).in("paciente_id", [].concat(pacienteId)).not("aviso_bloqueo_en", "is", null);
 
 /** Primer nombre del paciente para saludar ("" si sólo tenemos el nombre automático "WhatsApp …"). */
-const primerNombre = (p) => (p?.nombre && !/^WhatsApp /.test(p.nombre) ? p.nombre.trim().split(/\s+/)[0] : "");
+const primerNombre = (p) => nombreParaSaludo(p?.nombre);
 
 /**
  * Botones para una cita (los manda también el asistente cuando el paciente pregunta por su cita

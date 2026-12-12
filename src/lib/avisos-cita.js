@@ -10,11 +10,12 @@ import { normalizarTelefono } from "@/lib/telefono";
 import { BOTONES_PLANTILLA, idBoton } from "@/lib/mi-cita";
 import { PLANTILLAS, PLANTILLAS_SISTEMA, rellenar, vigente } from "@/app/crm/mensajes/plantillas";
 import { formatFechaLarga, formatHora, hoyDurango, minutosDelDia } from "@/app/agenda/lib";
+import { primerNombre as nombreParaSaludo } from "@/lib/nombre-paciente";
 
 /** "María Fernanda López" → "María"; si no hay nombre real, saludo general. */
 export function primerNombre(nombre) {
-  if (!nombre || /^WhatsApp /.test(nombre)) return "estimado paciente";
-  return nombre.trim().split(/\s+/)[0];
+  // Si el nombre es el usuario de WhatsApp ("joseanguloinsunsa"), tampoco se usa
+  return nombreParaSaludo(nombre) || "estimado paciente";
 }
 
 /**
