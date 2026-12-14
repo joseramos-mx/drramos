@@ -118,9 +118,13 @@ export const PLANTILLAS_SISTEMA = [
     texto:
       "Hola {{1}}, ¡su cita quedó agendada! ✅\n\nDía: *{{2}}*\nHora: *{{3}}*\nLugar: Prol. Gómez Palacio 501 Pte., Zona Centro\n\nLe atiende el Dr. Felipe Ramos. Si necesita cambiarla, toque un botón.",
     textoV2:
-      "Hola {{1}}, ¡su cita quedó agendada! ✅\n\nDía: *{{2}}*\nHora: *{{3}}*\nLugar: Prol. Gómez Palacio 501 Pte., Zona Centro\n\nLe atiende el Dr. Felipe Ramos. Si necesita cambiarla, toque un botón.",
+      "Hola {{1}}, ¡su cita quedó agendada! ✅\n\nDía: *{{2}}*\nHora: *{{3}}*\nLugar: Prol. Gómez Palacio 501 Pte., Zona Centro\n\nLe atiende el Dr. Felipe Ramos. Si necesita cambiarla, responda este mensaje.",
     campos: ["Nombre del paciente", "Día", "Hora"],
     botones: ["Confirmo mi cita", "Cambiar mi cita", "Cancelar mi cita"],
+    // Dra. Gaby (2026-12-14): sólo un AVISO de que quedó agendada, sin botones para confirmar
+    // (se pedía confirmar dos veces con el recordatorio). Plantilla nueva en Meta: cita_aviso.
+    nombreV2: "cita_aviso",
+    botonesV2: [],
   },
   {
     nombre: "cita_falto",
