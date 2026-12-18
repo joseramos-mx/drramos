@@ -1,31 +1,43 @@
 import Image from "next/image";
 import Link from "next/link";
-import { WhatsappLogoIcon, PhoneIcon, MapPinIcon, ClockIcon, CarIcon } from "@phosphor-icons/react/dist/ssr";
+import {
+  WhatsappLogoIcon,
+  PhoneIcon,
+  MapPinIcon,
+  ClockIcon,
+  CarIcon,
+  BookOpenIcon,
+  GraduationCapIcon,
+  MicrophoneStageIcon,
+  StarIcon,
+} from "@phosphor-icons/react/dist/ssr";
 import { WHATSAPP_CONSULTORIO, waConsultorio } from "@/lib/consultorio";
 import VideoFresado from "./video-fresado";
-import Trayectoria from "./trayectoria";
 
 /**
  * Página de los anuncios de Google. Cada grupo manda su tema:
  *   /valoracion?tema=implantes · /valoracion?tema=coronas · /valoracion (general)
- * Acomodo tomado de las referencias de Jesús (2026-12-18): encabezado con botón fijo,
- * palabra gigante detrás de la fresadora, columnas a los lados, piezas sobre un arco,
- * pestañas de trayectoria con foto dorada y foto grande del doctor con el cierre.
- * Letra grande (pacientes mayores) y "Agendar" siempre a la vista.
+ * Dirección de Jesús (2026-12-18), con sus referencias (página "estoicismo" y God of War):
+ * el doctor recortado al centro y alrededor su trabajo (fresadora, consultorio, escáner,
+ * sonrisas) oscurecido; palabra clave gigante detrás; secciones tipo collage con recortes
+ * que salen del marco; una sola tipografía; "Agendar" siempre a la vista; letra grande.
  * Reglas: sin precios de tratamientos, sin promesas ni plazos, nunca "especialista", cédula al pie.
  */
 
 const TEMAS = {
   implantes: {
-    titulo: "Implantes dentales",
+    clave: "Implantes",
+    titulo: "Implantes dentales en Durango",
     wa: "Hola, me interesan los implantes y quiero agendar mi valoración con el Dr. Felipe Ramos",
   },
   coronas: {
-    titulo: "Coronas y prótesis",
+    clave: "Coronas",
+    titulo: "Coronas y prótesis dentales en Durango",
     wa: "Hola, me interesan las coronas o prótesis y quiero agendar mi valoración con el Dr. Felipe Ramos",
   },
   general: {
-    titulo: "Su sonrisa, hecha aquí",
+    clave: "Dentista",
+    titulo: "Dentista en Durango",
     wa: "Hola, quiero agendar mi valoración con el Dr. Felipe Ramos",
   },
 };
@@ -35,37 +47,32 @@ const TEL = `tel:+${WHATSAPP_CONSULTORIO}`;
 const TEL_TEXTO = WHATSAPP_CONSULTORIO.slice(-10).replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3");
 const ORO = "text-[#d4b483]";
 
-const PASOS = [
-  { n: "01", nombre: "Escaneo 3D", img: "/valoracion/escaneo.jpg", pos: "object-[70%_center]" },
-  { n: "02", nombre: "Diseño", img: "/valoracion/diseno.jpg", pos: "object-center" },
-  { n: "03", nombre: "Laboratorio", img: "/valoracion/impresion.jpg", pos: "object-center" },
+const LOGROS = [
+  { Icon: StarIcon, titulo: "30+ años", texto: "atendiendo pacientes en Durango" },
+  { Icon: BookOpenIcon, titulo: "Autor", texto: "del libro El Arte de Hacer Dientes" },
+  { Icon: GraduationCapIcon, titulo: "Fundador", texto: "de la licenciatura en Odontología de la UNES" },
+  { Icon: MicrophoneStageIcon, titulo: "Conferencista", texto: "en México y en el extranjero" },
 ];
 
-const EQUIPO = [
-  { nombre: "Escáner TRIOS 5", nota: "Sin pastas", img: "/valoracion/trios.jpg" },
-  { nombre: "Fresadora", nota: "Talla su pieza", img: "/valoracion/fresadora.jpg" },
-  { nombre: "Impresión 3D", nota: "Modelos exactos", img: "/valoracion/impresion.jpg" },
-];
-
-function BotonAgendar({ wa, grande = false, className = "" }) {
+function BotonAgendar({ wa, chico = false }) {
   return (
     <a
       href={waConsultorio(wa)}
       className={`inline-flex items-center justify-center gap-2.5 whitespace-nowrap bg-[#d4b483] font-semibold text-black transition-colors duration-300 hover:bg-[#e6c99a] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${
-        grande ? "min-h-[60px] px-7 text-[19px]" : "min-h-[46px] px-5 text-[16px]"
-      } ${className}`}
+        chico ? "min-h-[46px] px-5 text-[16px]" : "min-h-[60px] px-7 text-[19px]"
+      }`}
     >
-      <WhatsappLogoIcon size={grande ? 24 : 20} weight="bold" aria-hidden />
+      <WhatsappLogoIcon size={chico ? 20 : 24} weight="bold" aria-hidden />
       Agendar mi valoración
     </a>
   );
 }
 
-function BotonLlamar({ className = "" }) {
+function BotonLlamar() {
   return (
     <a
       href={TEL}
-      className={`inline-flex min-h-[60px] items-center justify-center gap-2.5 whitespace-nowrap border-2 border-white/70 px-7 text-[19px] font-medium text-white transition-colors duration-300 hover:border-[#d4b483] hover:text-[#d4b483] ${className}`}
+      className="inline-flex min-h-[60px] items-center justify-center gap-2.5 whitespace-nowrap border-2 border-white/70 px-7 text-[19px] font-medium text-white transition-colors duration-300 hover:border-[#d4b483] hover:text-[#d4b483]"
     >
       <PhoneIcon size={22} weight="bold" aria-hidden />
       Llamar {TEL_TEXTO}
@@ -74,7 +81,15 @@ function BotonLlamar({ className = "" }) {
 }
 
 function Etiqueta({ children, className = "" }) {
-  return <p className={`text-[15px] font-semibold uppercase tracking-[0.16em] ${ORO} ${className}`}>{children}</p>;
+  return <p className={`text-[15px] font-semibold uppercase tracking-[0.14em] ${ORO} ${className}`}>{children}</p>;
+}
+
+function Titulo({ children, className = "" }) {
+  return (
+    <h2 className={`text-balance text-[clamp(34px,4.6vw,60px)] font-bold leading-[1.05] tracking-[-0.02em] text-white ${className}`}>
+      {children}
+    </h2>
+  );
 }
 
 export default async function ValoracionPage({ searchParams }) {
@@ -83,108 +98,192 @@ export default async function ValoracionPage({ searchParams }) {
 
   return (
     <div className="overflow-x-clip pb-[72px] md:pb-0">
+      <style>{`
+        @keyframes vz-acercar { from { transform: scale(1) } to { transform: scale(1.06) } }
+        .vz-acercar { animation: vz-acercar 18s ease-in-out infinite alternate; transform-origin: 50% 40%; }
+        @media (prefers-reduced-motion: reduce) { .vz-acercar { animation: none } }
+      `}</style>
+
       {/* ── Encabezado fijo: "Agendar" siempre a la vista ── */}
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.08] bg-black/85 backdrop-blur-md">
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.08] bg-black/80 backdrop-blur-md">
         <div className="mx-auto flex h-[68px] w-full max-w-[1320px] items-center justify-between gap-4 px-5 md:px-10">
-          <p className="font-[family-name:var(--font-cormorant)] text-[25px] font-semibold italic text-white">Dr. Felipe Ramos</p>
-          <nav aria-label="Secciones" className="hidden items-center gap-8 text-[16px] text-white/85 lg:flex">
-            <a href="#proceso" className="hover:text-white">Proceso</a>
-            <a href="#tecnologia" className="hover:text-white">Tecnología</a>
+          <p className="text-[19px] font-bold tracking-[-0.01em] text-white">
+            Dr. Felipe Ramos <span className={`font-medium ${ORO}`}>· Odontología</span>
+          </p>
+          <nav aria-label="Secciones" className="hidden items-center gap-8 text-[16px] font-medium text-white/85 lg:flex">
+            <a href="#trabajo" className="hover:text-white">Así trabajamos</a>
             <a href="#doctor" className="hover:text-white">El doctor</a>
             <a href="#ubicacion" className="hover:text-white">Ubicación</a>
           </nav>
-          <div className="flex items-center gap-4">
-            <a href={TEL} className="hidden items-center gap-2 text-[16px] text-white/90 hover:text-[#d4b483] md:inline-flex">
+          <div className="hidden items-center gap-5 md:flex">
+            <a href={TEL} className="inline-flex items-center gap-2 text-[16px] font-medium text-white/90 hover:text-[#d4b483]">
               <PhoneIcon size={18} weight="bold" aria-hidden />
               {TEL_TEXTO}
             </a>
-            <span className="hidden md:block">
-              <BotonAgendar wa={tema.wa} />
-            </span>
+            <BotonAgendar wa={tema.wa} chico />
           </div>
         </div>
       </header>
 
-      {/* ── 1. Portada: palabra gigante detrás de la fresadora ── */}
-      <section className="relative isolate overflow-hidden pt-[68px]">
-        <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-full bg-[radial-gradient(ellipse_at_50%_35%,rgba(212,180,131,0.16),transparent_60%)]" />
+      {/* ── 1. Portada: el doctor al centro, su trabajo alrededor ── */}
+      <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-[68px] md:min-h-[860px]">
+        {/* Escenario: foto compuesta + fresadora en movimiento en el mismo lugar */}
+        <div aria-hidden className="absolute inset-0 -z-20 overflow-hidden">
+          <div className="vz-acercar absolute left-1/2 top-0 h-full min-w-full -translate-x-1/2 aspect-[900/1500] md:aspect-[1920/1100]">
+            <picture>
+              <source media="(min-width: 768px)" srcSet="/valoracion/hero-fondo.jpg" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/valoracion/hero-fondo-cel.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" fetchPriority="high" />
+            </picture>
+            <VideoFresado className="absolute left-[-18.9%] top-[9.3%] w-[53.5%] opacity-90 mix-blend-lighten [mask-image:radial-gradient(ellipse_at_center,#000_55%,transparent_72%)] md:left-[7.8%] md:top-[5.5%] md:w-[28.6%]" />
+          </div>
+        </div>
 
-        {/* Rótulos verticales (como la referencia) */}
-        <p aria-hidden className="absolute left-5 top-1/2 hidden -translate-y-1/2 -rotate-90 text-[14px] font-semibold uppercase tracking-[0.2em] text-white/50 xl:block">
-          Durango, Dgo.
+        {/* Sombra a la izquierda y abajo para que el texto se lea */}
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black via-black/10 to-transparent md:bg-[linear-gradient(to_right,rgba(0,0,0,0.85),rgba(0,0,0,0.2)_38%,transparent_55%),linear-gradient(to_top,#000,transparent_45%)]" />
+
+        {/* Palabra clave gigante detrás del doctor */}
+        <p
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-[84px] -z-10 select-none text-center font-extrabold uppercase leading-none tracking-[-0.03em] text-[clamp(64px,16vw,230px)] bg-gradient-to-b from-white/85 via-white/40 to-white/0 bg-clip-text text-transparent md:top-[90px]"
+        >
+          {tema.clave}
         </p>
-        <p aria-hidden className="absolute right-5 top-1/2 hidden -translate-y-1/2 rotate-90 text-[14px] font-semibold uppercase tracking-[0.2em] text-white/50 xl:block">
-          Odontología digital
-        </p>
 
-        <div className="relative mx-auto max-w-[1320px] px-5 md:px-10">
-          <Etiqueta className="pt-6 text-center md:pt-10">Diseñado y fabricado en Durango</Etiqueta>
+        {/* El doctor */}
+        <div className="pointer-events-none absolute bottom-0 left-1/2 -z-10 h-[64%] w-auto -translate-x-1/2 md:h-[86%]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/valoracion/doctor.webp"
+            alt="Dr. Felipe de Jesús Ramos Sotelo"
+            className="h-full w-auto max-w-none [mask-image:linear-gradient(to_bottom,#000_62%,transparent_92%)]"
+            fetchPriority="high"
+          />
+        </div>
 
-          {/* Palabra gigante, sólida y legible */}
-          <h2
-            aria-hidden
-            className="mt-2 select-none text-center font-[family-name:var(--font-cormorant)] font-bold uppercase leading-[0.85] tracking-[0.02em] text-[clamp(58px,15vw,230px)] bg-gradient-to-b from-[#fbf6ec] via-[#d9c29a] to-[#8a6d43] bg-clip-text text-transparent"
-          >
-            Precisión
-          </h2>
+        {/* Texto y botón */}
+        <div className="relative mx-auto mt-auto grid w-full max-w-[1320px] grid-cols-1 items-end gap-6 px-5 pb-10 md:grid-cols-[minmax(0,420px)_1fr_minmax(0,300px)] md:px-10 md:pb-16">
+          <div className="min-w-0 text-center md:text-left">
+            <h1 className="text-balance text-[clamp(34px,4vw,50px)] font-bold leading-[1.05] tracking-[-0.02em] text-white">
+              {tema.titulo}
+            </h1>
+            <p className="mt-3 text-[19px] font-medium leading-[1.5] text-white/90">
+              Con el <span className={ORO}>Dr. Felipe Ramos</span>. Más de 30 años diseñando y fabricando dientes aquí mismo.
+            </p>
+            <div className="mt-6 flex justify-center md:justify-start">
+              <BotonAgendar wa={tema.wa} />
+            </div>
+            <p className="mt-3 text-[16px] text-white/75">La valoración tiene costo · 6 MSI con tarjetas participantes</p>
+          </div>
+          <div className="hidden md:block" />
+          <ul className="hidden min-w-0 space-y-3 md:block">
+            {[
+              ["5.0", "en Google"],
+              ["30+", "años de experiencia"],
+              ["Laboratorio", "propio en Durango"],
+            ].map(([a, b]) => (
+              <li key={a} className="border-l-2 border-[#d4b483] bg-black/50 px-4 py-3 backdrop-blur-sm">
+                <p className="text-[24px] font-bold leading-none text-white">{a}</p>
+                <p className="mt-1 text-[16px] font-medium text-white/80">{b}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
-          {/* Fresadora delante de la palabra */}
-          <div className="relative z-10 mx-auto -mt-[7vw] w-[min(78vw,440px)] md:-mt-[5.5vw]">
-            <VideoFresado className="aspect-[9/10] w-full [mask-image:radial-gradient(ellipse_at_center,#000_48%,transparent_71%)]" />
+      {/* ── 2. Así trabajamos: collage con piezas que salen del marco ── */}
+      <section id="trabajo" className="relative scroll-mt-20 px-5 py-20 md:px-10 md:py-28">
+        <div className="mx-auto max-w-[1200px]">
+          <Etiqueta className="text-center">Así trabajamos</Etiqueta>
+          <Titulo className="mt-3 text-center">
+            Todo se hace aquí, <span className={ORO}>con tecnología digital</span>
+          </Titulo>
+
+          <div className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-12 md:gap-5">
+            {/* 01 escaneo */}
+            <article className="relative min-h-[360px] min-w-0 overflow-hidden border border-white/10 bg-[#0c0c0e] md:col-span-7 md:min-h-[440px]">
+              <Image src="/valoracion/escaneo.jpg" alt="" fill sizes="(min-width: 768px) 58vw, 100vw" className="object-cover object-[70%_center] opacity-80" />
+              <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-7">
+                <p className={`text-[40px] font-extrabold leading-none ${ORO}`}>01</p>
+                <h3 className="mt-2 text-[28px] font-bold text-white">Escaneo 3D</h3>
+                <p className="mt-1 text-[18px] text-white/85">Una copia exacta de sus dientes, sin pastas.</p>
+              </div>
+            </article>
+
+            {/* 02 diseño */}
+            <article className="relative min-h-[360px] min-w-0 overflow-hidden border border-white/10 bg-[#0c0c0e] md:col-span-5 md:min-h-[440px]">
+              <Image src="/valoracion/diseno.jpg" alt="" fill sizes="(min-width: 768px) 42vw, 100vw" className="object-cover opacity-70" />
+              <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-7">
+                <p className={`text-[40px] font-extrabold leading-none ${ORO}`}>02</p>
+                <h3 className="mt-2 text-[28px] font-bold text-white">Diseño en computadora</h3>
+                <p className="mt-1 text-[18px] text-white/85">Su pieza se diseña a su medida.</p>
+              </div>
+            </article>
+
+            {/* 03 fresadora recortada que sale del marco */}
+            <article className="relative mt-24 min-h-[360px] min-w-0 border border-[#d4b483]/40 bg-gradient-to-br from-[#1a1612] to-[#0a0a0b] md:col-span-5 md:mt-28 md:min-h-[420px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/valoracion/fresadora-recorte.webp"
+                alt="Fresadora del laboratorio"
+                loading="lazy"
+                className="absolute -top-24 left-1/2 h-[118%] w-auto max-w-none -translate-x-1/2 drop-shadow-[0_30px_40px_rgba(0,0,0,0.8)] md:-top-28"
+              />
+              <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-7">
+                <p className={`text-[40px] font-extrabold leading-none ${ORO}`}>03</p>
+                <h3 className="mt-2 text-[28px] font-bold text-white">Laboratorio propio</h3>
+                <p className="mt-1 text-[18px] text-white/85">Su pieza se talla aquí, en Durango.</p>
+              </div>
+            </article>
+
+            {/* 04 resultado */}
+            <article className="relative min-h-[360px] min-w-0 overflow-hidden border border-white/10 bg-[#0c0c0e] md:col-span-7 md:mt-28 md:min-h-[420px]">
+              <Image src="/photos/Imagen12.jpg" alt="" fill sizes="(min-width: 768px) 58vw, 100vw" className="object-cover opacity-75" />
+              <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/10" />
+              <div className="absolute inset-x-0 bottom-0 p-7">
+                <p className={`text-[40px] font-extrabold leading-none ${ORO}`}>04</p>
+                <h3 className="mt-2 text-[28px] font-bold text-white">Ajuste en el momento</h3>
+                <p className="mt-1 text-[18px] text-white/85">El doctor revisa y afina cada detalle con usted.</p>
+              </div>
+            </article>
           </div>
 
-          {/* Tres columnas: texto + botón · (fresadora arriba) · pasos */}
-          <div className="relative z-20 -mt-[18%] grid grid-cols-1 items-end gap-8 pb-14 md:-mt-[22%] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:pb-20 lg:-mt-[26%]">
-            <div className="min-w-0 text-center md:max-w-[400px] md:text-left">
-              <h1 className="text-[clamp(36px,4.6vw,54px)] font-semibold leading-[1.05] text-white">{tema.titulo}</h1>
-              <p className="mt-3 text-[19px] leading-[1.5] text-white/90">
-                Con el <span className={`font-semibold ${ORO}`}>Dr. Felipe Ramos</span>, 30+ años de experiencia.
-              </p>
-              <div className="mt-6 flex justify-center md:justify-start">
-                <BotonAgendar wa={tema.wa} grande />
-              </div>
-              <p className="mt-3 text-[16px] text-white/75">La valoración tiene costo · 6 MSI con tarjetas participantes</p>
-            </div>
-
-            <div id="proceso" className="min-w-0 scroll-mt-24 md:justify-self-end">
-              <Etiqueta className="mb-3 text-center md:text-right">Así trabajamos</Etiqueta>
-              <ul className="grid grid-cols-3 gap-3">
-                {PASOS.map((p) => (
-                  <li key={p.n} className="min-w-0 overflow-hidden border border-white/15 bg-black/60">
-                    <div className="relative aspect-[3/4] w-full md:w-[120px]">
-                      <Image src={p.img} alt="" fill sizes="(min-width: 768px) 120px, 30vw" className={`object-cover ${p.pos}`} />
-                    </div>
-                    <p className="px-2 py-2 text-center text-[15px] font-semibold leading-tight text-white">
-                      <span className={`block ${ORO}`}>{p.n}</span>
-                      {p.nombre}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <div className="mt-12 flex justify-center">
+            <BotonAgendar wa={tema.wa} />
           </div>
         </div>
       </section>
 
-      {/* ── 2. Tecnología: piezas sobre un arco ── */}
-      <section id="tecnologia" className="relative scroll-mt-20 overflow-hidden py-20 md:py-28">
-        <div className="mx-auto max-w-[1320px] px-5 md:px-10">
-          <Etiqueta className="text-center">Tecnología</Etiqueta>
-          <h2 className="mt-3 text-center font-[family-name:var(--font-cormorant)] text-[clamp(40px,5.5vw,72px)] font-semibold leading-[1.05] text-white">
-            Equipo de <span className={ORO}>primer nivel</span>
-          </h2>
-
-          <div className="relative mt-14">
-            {/* el arco */}
-            <div aria-hidden className="absolute inset-x-[-10%] top-[38%] h-[60%] rounded-[50%] border-t border-[#d4b483]/40" />
-            <ul className="relative grid grid-cols-3 items-end gap-3 md:gap-10">
-              {EQUIPO.map((e, i) => (
-                <li key={e.nombre} className={`min-w-0 text-center ${i === 1 ? "" : "translate-y-6 md:translate-y-12"}`}>
-                  <div className={`relative mx-auto aspect-square w-full [mask-image:radial-gradient(circle_at_center,#000_50%,transparent_70%)] ${i === 1 ? "max-w-[300px]" : "max-w-[240px]"}`}>
-                    <Image src={e.img} alt="" fill sizes="(min-width: 768px) 300px, 33vw" className="object-cover" />
+      {/* ── 3. El doctor: recorte grande con su libro ── */}
+      <section id="doctor" className="relative isolate scroll-mt-20 overflow-hidden border-t border-white/[0.08]">
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_30%_60%,rgba(212,180,131,0.10),transparent_55%)]" />
+        <div className="mx-auto grid max-w-[1320px] grid-cols-1 items-end gap-6 md:grid-cols-2">
+          <div className="relative order-2 mx-auto w-full max-w-[640px] md:order-1">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/valoracion/doctor-libro.webp"
+              alt="El Dr. Felipe Ramos junto a su libro El Arte de Hacer Dientes"
+              loading="lazy"
+              className="h-auto w-full [mask-image:linear-gradient(to_bottom,#000_70%,transparent)]"
+            />
+          </div>
+          <div className="order-1 min-w-0 px-5 pt-20 md:order-2 md:px-10 md:py-28">
+            <Etiqueta>El doctor</Etiqueta>
+            <Titulo className="mt-3">
+              Dr. Felipe de Jesús <span className={ORO}>Ramos Sotelo</span>
+            </Titulo>
+            <p className="mt-4 text-[19px] leading-[1.55] text-white/85">Cirujano Dentista (UJED) · Cédula Profesional 2867590</p>
+            <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {LOGROS.map(({ Icon, titulo, texto }) => (
+                <li key={titulo} className="flex gap-4 border border-white/10 bg-white/[0.03] p-5">
+                  <Icon size={32} weight="duotone" className={`shrink-0 ${ORO}`} aria-hidden />
+                  <div className="min-w-0">
+                    <p className="text-[20px] font-bold text-white">{titulo}</p>
+                    <p className="text-[17px] leading-snug text-white/85">{texto}</p>
                   </div>
-                  <p className="mt-2 text-[17px] font-semibold text-white md:text-[22px]">{e.nombre}</p>
-                  <p className={`text-[15px] font-medium md:text-[17px] ${ORO}`}>{e.nota}</p>
                 </li>
               ))}
             </ul>
@@ -192,74 +291,49 @@ export default async function ValoracionPage({ searchParams }) {
         </div>
       </section>
 
-      {/* ── 3. Trayectoria: pestañas con foto dorada ── */}
-      <section id="doctor" className="scroll-mt-20 border-t border-white/[0.08] px-5 py-20 md:px-10 md:py-28">
-        <h2 className="text-center font-[family-name:var(--font-cormorant)] text-[clamp(40px,5.5vw,72px)] font-semibold leading-[1.05] text-white">
-          Su <span className={ORO}>trayectoria</span>
-        </h2>
-        <div className="mt-10">
-          <Trayectoria />
-        </div>
-      </section>
-
-      {/* ── 4. Foto grande del doctor + cierre ── */}
-      <section className="relative isolate overflow-hidden border-t border-white/[0.08]">
-        <div className="mx-auto grid max-w-[1320px] grid-cols-1 items-center md:grid-cols-2">
-          <div className="relative aspect-[4/5] w-full min-w-0 md:aspect-auto md:h-[720px] [mask-image:linear-gradient(to_right,#000_60%,transparent),linear-gradient(to_bottom,transparent,#000_15%,#000_80%,transparent)] [mask-composite:intersect]">
-            <Image
-              src="/valoracion/escaneo.jpg"
-              alt="El Dr. Felipe Ramos revisando el escaneo 3D de un paciente"
-              fill
-              sizes="(min-width: 768px) 50vw, 100vw"
-              className="object-cover object-[75%_center]"
-            />
+      {/* ── 4. Cierre con ubicación ── */}
+      <section id="ubicacion" className="relative isolate scroll-mt-20 overflow-hidden border-t border-white/[0.08] px-5 py-24 md:px-10 md:py-32">
+        <Image src="/valoracion/consultorio.jpg" alt="" fill sizes="100vw" className="-z-20 object-cover opacity-30" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-[#050506] via-black/70 to-[#050506]" />
+        <div className="mx-auto max-w-[960px] text-center">
+          <Titulo>
+            Agende su <span className={ORO}>valoración</span>
+          </Titulo>
+          <p className="mx-auto mt-4 max-w-[620px] text-[20px] leading-[1.55] text-white/90">
+            El doctor revisa su boca con escáner 3D y radiografía digital, y le explica en pantalla qué opciones tiene.
+          </p>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <BotonAgendar wa={tema.wa} />
+            <BotonLlamar />
           </div>
-          <div className="relative z-10 min-w-0 px-5 pb-20 text-center md:px-10 md:py-20 md:text-right">
-            <h2 className="font-[family-name:var(--font-cormorant)] text-[clamp(44px,6vw,80px)] font-semibold leading-[1.02] text-white">
-              Su caso,
-              <br />
-              <span className={ORO}>en buenas manos</span>
-            </h2>
-            <p className="mt-6 text-[20px] leading-[1.55] text-white/90 md:ml-auto md:max-w-[460px]">
-              En su valoración el doctor revisa su boca con escáner 3D y radiografía digital, y le explica en pantalla qué opciones tiene.
+          <div className="mt-14 grid grid-cols-1 gap-6 text-left text-[18px] leading-[1.5] text-white sm:grid-cols-3">
+            <p className="flex gap-3">
+              <MapPinIcon size={26} weight="duotone" className={`mt-0.5 shrink-0 ${ORO}`} aria-hidden />
+              <span>
+                Prol. Gómez Palacio 501 Pte., Zona Centro
+                <br />
+                <a href={MAPA} target="_blank" rel="noopener noreferrer" className={`font-semibold underline underline-offset-4 ${ORO}`}>
+                  Ver en Google Maps
+                </a>
+              </span>
             </p>
-            <div className="mt-8 flex flex-col items-center gap-3 md:items-end">
-              <BotonAgendar wa={tema.wa} grande />
-              <BotonLlamar />
-            </div>
+            <p className="flex gap-3">
+              <ClockIcon size={26} weight="duotone" className={`mt-0.5 shrink-0 ${ORO}`} aria-hidden />
+              <span>
+                Lun a Vie: 10 a 2 y 4 a 8
+                <br />
+                Sábado: 10 a 2
+              </span>
+            </p>
+            <p className="flex gap-3">
+              <CarIcon size={26} weight="duotone" className={`mt-0.5 shrink-0 ${ORO}`} aria-hidden />
+              <span>
+                Estacionamiento gratis
+                <br />
+                <span className="text-white/80">Edificio de Central Médica Santa Ana</span>
+              </span>
+            </p>
           </div>
-        </div>
-      </section>
-
-      {/* ── 5. Ubicación ── */}
-      <section id="ubicacion" className="scroll-mt-20 border-t border-white/[0.08] px-5 py-16 md:px-10">
-        <div className="mx-auto grid max-w-[1100px] grid-cols-1 gap-8 text-[19px] leading-[1.5] text-white sm:grid-cols-3">
-          <p className="flex gap-3">
-            <MapPinIcon size={28} weight="light" className={`mt-0.5 shrink-0 ${ORO}`} aria-hidden />
-            <span>
-              Prol. Gómez Palacio 501 Pte., Zona Centro
-              <br />
-              <a href={MAPA} target="_blank" rel="noopener noreferrer" className={`font-semibold underline underline-offset-4 ${ORO}`}>
-                Ver en Google Maps
-              </a>
-            </span>
-          </p>
-          <p className="flex gap-3">
-            <ClockIcon size={28} weight="light" className={`mt-0.5 shrink-0 ${ORO}`} aria-hidden />
-            <span>
-              Lun a Vie: 10 a 2 y 4 a 8
-              <br />
-              Sábado: 10 a 2
-            </span>
-          </p>
-          <p className="flex gap-3">
-            <CarIcon size={28} weight="light" className={`mt-0.5 shrink-0 ${ORO}`} aria-hidden />
-            <span>
-              Estacionamiento gratis
-              <br />
-              <span className="text-white/80">Edificio de Central Médica Santa Ana</span>
-            </span>
-          </p>
         </div>
       </section>
 

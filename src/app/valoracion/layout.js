@@ -1,19 +1,12 @@
-import { Cormorant_Garamond, Albert_Sans } from "next/font/google";
+import { Albert_Sans } from "next/font/google";
 import Medicion from "@/components/medicion";
 import GoogleAds from "../components/google-ads";
 
-const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
+// Una sola tipografía en toda la página (Jesús, 2026-12-18: mezclar se veía sucio).
 const albert = Albert_Sans({
   variable: "--font-albert",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
 });
 
@@ -27,13 +20,13 @@ export const metadata = {
 
 /**
  * /valoracion — página para los anuncios de Google Búsqueda.
- * Mismo estilo que /diseno-sonrisa (negro, crema #f5f1ea, dorado #b89968,
- * Cormorant + Albert Sans). Mide con Píxel + Clarity y con la conversión de Google Ads.
+ * Negro con acentos dorados, una sola tipografía (Albert Sans).
+ * Mide con Píxel + Clarity y con la conversión de Google Ads.
  */
 export default function ValoracionLayout({ children }) {
   return (
     <div
-      className={`${cormorant.variable} ${albert.variable} min-h-screen bg-[#000000] text-[#f5f1ea] antialiased font-[family-name:var(--font-albert)]`}
+      className={`${albert.variable} min-h-screen bg-[#050506] text-[#f5f1ea] antialiased font-[family-name:var(--font-albert)]`}
     >
       <Medicion />
       <GoogleAds />
