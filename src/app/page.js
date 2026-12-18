@@ -8,6 +8,7 @@ import CTASection from "./components/cta";
 import WhatsAppFloat from "./components/whatsappfloat";
 import Footer from "./components/footer";
 import GoogleAds from "./components/google-ads";
+import Medicion from "@/components/medicion";
 
 export default function Home() {
   return (
@@ -21,6 +22,7 @@ export default function Home() {
       <WhatsAppFloat/>
       <Footer/>
       <GoogleAds/>
+      <Medicion/>
       
     </div>
   );
