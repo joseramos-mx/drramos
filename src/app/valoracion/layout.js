@@ -5,7 +5,7 @@ import GoogleAds from "../components/google-ads";
 const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
   subsets: ["latin"],
-  weight: ["300", "400", "500"],
+  weight: ["400", "500", "600"],
   style: ["normal", "italic"],
   display: "swap",
 });
@@ -13,7 +13,7 @@ const cormorant = Cormorant_Garamond({
 const albert = Albert_Sans({
   variable: "--font-albert",
   subsets: ["latin"],
-  weight: ["200", "300", "400", "500"],
+  weight: ["400", "500", "600"],
   display: "swap",
 });
 
