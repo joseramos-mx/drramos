@@ -106,16 +106,16 @@ export default async function ValoracionPage({ searchParams }) {
       {/* ── Encabezado fijo: "Agendar" siempre a la vista ── */}
       <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.08] bg-black/80 backdrop-blur-md">
         <div className="mx-auto flex h-[68px] w-full max-w-[1320px] items-center justify-between gap-4 px-5 md:px-10">
-          <p className="text-[19px] font-bold tracking-[-0.01em] text-white">
+          <p className="whitespace-nowrap text-[19px] font-bold tracking-[-0.01em] text-white">
             Dr. Felipe Ramos <span className={`font-medium ${ORO}`}>· Odontología</span>
           </p>
-          <nav aria-label="Secciones" className="hidden items-center gap-8 text-[16px] font-medium text-white/85 lg:flex">
+          <nav aria-label="Secciones" className="hidden items-center gap-6 whitespace-nowrap text-[16px] font-medium text-white/85 xl:flex">
             <a href="#trabajo" className="hover:text-white">Así trabajamos</a>
             <a href="#doctor" className="hover:text-white">El doctor</a>
             <a href="#ubicacion" className="hover:text-white">Ubicación</a>
           </nav>
           <div className="hidden items-center gap-5 md:flex">
-            <a href={TEL} className="inline-flex items-center gap-2 text-[16px] font-medium text-white/90 hover:text-[#d4b483]">
+            <a href={TEL} className="inline-flex items-center gap-2 whitespace-nowrap text-[16px] font-medium text-white/90 hover:text-[#d4b483]">
               <PhoneIcon size={18} weight="bold" aria-hidden />
               {TEL_TEXTO}
             </a>
