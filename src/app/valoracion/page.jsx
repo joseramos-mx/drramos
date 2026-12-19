@@ -57,17 +57,16 @@ const LOGROS = [
   { Icon: MicrophoneStageIcon, titulo: "Conferencista", texto: "en México y en el extranjero" },
 ];
 
-// Recortes de fotos reales (sin IA): creativos/landing-valoracion/recortar_trabajos.py
+// Fotos reales con su encía fundida al negro (sin IA): creativos/landing-valoracion/recortar_trabajos.py
 const TRABAJOS = [
-  { src: "/valoracion/trabajo-carillas.webp", alto: 549, titulo: "Carillas de porcelana", texto: "Con el brillo y la textura de un diente natural.", alt: "Carillas de porcelana hechas por el Dr. Felipe Ramos" },
-  { src: "/valoracion/trabajo-coronas.webp", alto: 378, titulo: "Diente por diente", texto: "El doctor revisa y afina cada detalle con usted.", alt: "Trabajo dental hecho por el Dr. Felipe Ramos" },
+  { src: "/valoracion/trabajo-carillas.webp", alto: 712, titulo: "Carillas de porcelana", texto: "Con el brillo y la textura de un diente natural.", alt: "Carillas de porcelana hechas por el Dr. Felipe Ramos" },
 ];
 
 const PASOS = [
   ["Escaneo 3D", "Una copia exacta de sus dientes, sin pastas."],
   ["Diseño en computadora", "Su pieza se diseña a su medida."],
   ["Laboratorio propio", "Su pieza se talla aquí, en Durango."],
-  ["Ajuste en el momento", "El doctor la afina con usted."],
+  ["Ajuste en el momento", "El doctor revisa y afina cada detalle con usted."],
 ];
 
 function BotonAgendar({ wa, chico = false }) {
@@ -237,23 +236,21 @@ export default async function ValoracionPage({ searchParams }) {
           <Titulo className="mt-3 text-center">Así se ve su trabajo</Titulo>
 
           {/* Pieza principal */}
-          <figure className="relative mt-10 md:mt-12">
-            <div aria-hidden className="absolute inset-x-0 top-1/2 -z-10 h-[170%] -translate-y-1/2 bg-[radial-gradient(ellipse_50%_42%_at_50%_45%,rgba(255,255,255,0.11),transparent)]" />
+          <figure className="relative mt-14 md:mt-10">
             <div className="flota -mx-3 md:mx-auto md:max-w-[1060px]">
-              <Image src="/valoracion/trabajo-diseno.webp" alt="Diseño de sonrisa hecho por el Dr. Felipe Ramos" width={1300} height={362} sizes="(min-width: 768px) 1060px, 100vw" className="h-auto w-full" />
+              <Image src="/valoracion/trabajo-diseno.webp" alt="Diseño de sonrisa hecho por el Dr. Felipe Ramos" width={1400} height={449} sizes="(min-width: 768px) 1060px, 100vw" className="h-auto w-full" />
             </div>
-            <figcaption className="mt-8 text-center md:mt-14">
+            <figcaption className="mt-6 text-center md:mt-12">
               <p className="text-[28px] font-bold text-white md:text-[34px]">Diseño de sonrisa</p>
               <p className="mt-1 text-[19px] text-white/85">Forma, tamaño y color pensados para su cara.</p>
             </figcaption>
           </figure>
 
-          {/* Dos piezas más, alternadas */}
+          {/* Más piezas, alternadas */}
           {TRABAJOS.map(({ src, alto, titulo, texto, alt }, i) => (
             <figure key={src} className="relative mt-20 grid grid-cols-1 items-center gap-8 md:mt-32 md:grid-cols-12 md:gap-14">
               <div className={`flota relative min-w-0 md:col-span-8 ${i % 2 ? "md:order-2 md:-mr-8" : "md:-ml-8"}`} style={{ "--sube": "36px" }}>
-                <div aria-hidden className="absolute inset-x-0 top-1/2 -z-10 h-[170%] -translate-y-1/2 bg-[radial-gradient(ellipse_50%_42%_at_50%_45%,rgba(255,255,255,0.09),transparent)]" />
-                <Image src={src} alt={alt} width={1300} height={alto} sizes="(min-width: 768px) 800px, 100vw" className="h-auto w-full" />
+                <Image src={src} alt={alt} width={1400} height={alto} sizes="(min-width: 768px) 800px, 100vw" className="h-auto w-full" />
               </div>
               <figcaption className="min-w-0 text-center md:col-span-4 md:text-left">
                 <p className="text-[28px] font-bold leading-tight text-white md:text-[34px]">{titulo}</p>
