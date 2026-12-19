@@ -99,13 +99,6 @@ export default async function ValoracionPage({ searchParams }) {
 
   return (
     <div className="overflow-x-clip pb-[72px] md:pb-0">
-      {/* Profundidad al hacer scroll: el doctor sube más rápido que la página y el fondo se queda atrás */}
-      <style>{`
-        .vz { --sy: 0px }
-        .vz-fondo { translate: 0 calc(var(--sy) * .45) }
-        .vz-clave { translate: 0 calc(var(--sy) * .25) }
-        .vz-doctor { translate: 0 calc(var(--sy) * -.22) }
-      `}</style>
 
       {/* ── Encabezado fijo: "Agendar" siempre a la vista ── */}
       <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.08] bg-black/80 backdrop-blur-md">
@@ -129,11 +122,11 @@ export default async function ValoracionPage({ searchParams }) {
       </header>
 
       {/* ── 1. Portada: el doctor al centro, su trabajo alrededor ── */}
-      <section className="vz relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-[68px] md:min-h-[860px]">
+      <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-[68px] md:min-h-[860px]">
         <Profundidad forzar={ver} />
         {/* Fondo tenue: humo con el trabajo del doctor apenas asomado. La intensidad se ajusta con la opacidad. */}
         <div aria-hidden className="absolute inset-0 -z-20 overflow-hidden">
-          <div className="vz-fondo absolute inset-0">
+          <div data-capa="0.4" className="absolute inset-0">
             <picture>
               <source media="(min-width: 768px)" srcSet="/valoracion/hero-fondo.jpg" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -148,14 +141,15 @@ export default async function ValoracionPage({ searchParams }) {
         {/* Palabra clave gigante detrás del doctor */}
         <p
           aria-hidden
-          className="vz-clave pointer-events-none absolute inset-x-0 top-[84px] -z-20 select-none md:-z-10 text-center font-extrabold uppercase leading-none tracking-[-0.03em] text-[clamp(64px,16vw,230px)] bg-gradient-to-b from-white/70 via-white/30 to-white/0 bg-clip-text text-transparent md:top-[90px]"
+          data-capa="0.2"
+          className="pointer-events-none absolute inset-x-0 top-[84px] -z-20 select-none md:-z-10 text-center font-extrabold uppercase leading-none tracking-[-0.03em] text-[clamp(64px,16vw,230px)] bg-gradient-to-b from-white/70 via-white/30 to-white/0 bg-clip-text text-transparent md:top-[90px]"
         >
           {tema.clave}
         </p>
 
         {/* El doctor */}
         <div className="pointer-events-none absolute bottom-[15%] left-1/2 -z-20 h-[70%] w-auto -translate-x-1/2 md:bottom-0 md:-z-10 md:h-[86%]">
-          <div className="vz-doctor h-full">
+          <div data-capa="-0.2" className="h-full">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/valoracion/doctor.webp"
