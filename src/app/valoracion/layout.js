@@ -20,13 +20,13 @@ export const metadata = {
 
 /**
  * /valoracion — página para los anuncios de Google Búsqueda.
- * Negro con acentos dorados, una sola tipografía (Albert Sans).
+ * Azul noche, botones azules y dorado sólo en acentos, una sola tipografía (Albert Sans).
  * Mide con Píxel + Clarity y con la conversión de Google Ads.
  */
 export default function ValoracionLayout({ children }) {
   return (
     <div
-      className={`${albert.variable} min-h-screen bg-[#050506] text-[#f5f1ea] antialiased font-[family-name:var(--font-albert)]`}
+      className={`${albert.variable} min-h-screen bg-[#040916] text-[#f4f7fd] antialiased font-[family-name:var(--font-albert)]`}
     >
       <Medicion />
       <GoogleAds />
