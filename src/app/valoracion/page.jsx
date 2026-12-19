@@ -152,7 +152,7 @@ export default async function ValoracionPage({ searchParams }) {
           <div data-capa="-0.2" className="h-full">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/valoracion/doctor.webp"
+            src="/valoracion/doctor-uniforme.webp"
             alt="Dr. Felipe de Jesús Ramos Sotelo"
             className="h-full w-auto max-w-none [mask-image:linear-gradient(to_bottom,#000_62%,transparent_92%)]"
             fetchPriority="high"
