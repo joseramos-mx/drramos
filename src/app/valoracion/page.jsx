@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import Profundidad from "./profundidad";
 import {
   WhatsappLogoIcon,
   PhoneIcon,
@@ -94,13 +95,16 @@ function Titulo({ children, className = "" }) {
 export default async function ValoracionPage({ searchParams }) {
   const sp = (await searchParams) || {};
   const tema = TEMAS[sp.tema] || TEMAS.general;
+  const ver = sp.mov === "1"; // sólo para revisar la animación en equipos con "reducir movimiento"
 
   return (
     <div className="overflow-x-clip pb-[72px] md:pb-0">
+      {/* Profundidad al hacer scroll: el doctor sube más rápido que la página y el fondo se queda atrás */}
       <style>{`
-        @keyframes vz-acercar { from { transform: scale(1) } to { transform: scale(1.06) } }
-        .vz-acercar { animation: vz-acercar 18s ease-in-out infinite alternate; transform-origin: 50% 40%; }
-        @media (prefers-reduced-motion: reduce) { .vz-acercar { animation: none } }
+        .vz { --sy: 0px }
+        .vz-fondo { translate: 0 calc(var(--sy) * .45) }
+        .vz-clave { translate: 0 calc(var(--sy) * .25) }
+        .vz-doctor { translate: 0 calc(var(--sy) * -.22) }
       `}</style>
 
       {/* ── Encabezado fijo: "Agendar" siempre a la vista ── */}
@@ -125,10 +129,11 @@ export default async function ValoracionPage({ searchParams }) {
       </header>
 
       {/* ── 1. Portada: el doctor al centro, su trabajo alrededor ── */}
-      <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-[68px] md:min-h-[860px]">
+      <section className="vz relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-[68px] md:min-h-[860px]">
+        <Profundidad forzar={ver} />
         {/* Fondo tenue: humo con el trabajo del doctor apenas asomado. La intensidad se ajusta con la opacidad. */}
         <div aria-hidden className="absolute inset-0 -z-20 overflow-hidden">
-          <div className="vz-acercar absolute left-1/2 top-0 h-full min-w-full -translate-x-1/2 aspect-[900/1500] md:aspect-[1920/1080]">
+          <div className="vz-fondo absolute inset-0">
             <picture>
               <source media="(min-width: 768px)" srcSet="/valoracion/hero-fondo.jpg" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -143,13 +148,14 @@ export default async function ValoracionPage({ searchParams }) {
         {/* Palabra clave gigante detrás del doctor */}
         <p
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-[84px] -z-20 select-none md:-z-10 text-center font-extrabold uppercase leading-none tracking-[-0.03em] text-[clamp(64px,16vw,230px)] bg-gradient-to-b from-white/85 via-white/40 to-white/0 bg-clip-text text-transparent md:top-[90px]"
+          className="vz-clave pointer-events-none absolute inset-x-0 top-[84px] -z-20 select-none md:-z-10 text-center font-extrabold uppercase leading-none tracking-[-0.03em] text-[clamp(64px,16vw,230px)] bg-gradient-to-b from-white/70 via-white/30 to-white/0 bg-clip-text text-transparent md:top-[90px]"
         >
           {tema.clave}
         </p>
 
         {/* El doctor */}
         <div className="pointer-events-none absolute bottom-[15%] left-1/2 -z-20 h-[70%] w-auto -translate-x-1/2 md:bottom-0 md:-z-10 md:h-[86%]">
+          <div className="vz-doctor h-full">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/valoracion/doctor.webp"
@@ -157,6 +163,7 @@ export default async function ValoracionPage({ searchParams }) {
             className="h-full w-auto max-w-none [mask-image:linear-gradient(to_bottom,#000_62%,transparent_92%)]"
             fetchPriority="high"
           />
+          </div>
         </div>
 
         {/* Texto y botón */}
@@ -180,7 +187,7 @@ export default async function ValoracionPage({ searchParams }) {
               ["30+", "años de experiencia"],
               ["Laboratorio", "propio en Durango"],
             ].map(([a, b]) => (
-              <li key={a} className="border-l-2 border-[#d4b483] bg-black/50 px-4 py-3 backdrop-blur-sm">
+              <li key={a} className="border-l border-[#d4b483]/70 px-4 py-1">
                 <p className="text-[24px] font-bold leading-none text-white">{a}</p>
                 <p className="mt-1 text-[16px] font-medium text-white/80">{b}</p>
               </li>
