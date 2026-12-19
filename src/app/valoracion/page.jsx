@@ -132,7 +132,7 @@ export default async function ValoracionPage({ searchParams }) {
             <picture>
               <source media="(min-width: 768px)" srcSet="/valoracion/hero-fondo.jpg" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/valoracion/hero-fondo-cel.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" fetchPriority="high" />
+              <img src="/valoracion/hero-fondo-cel.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" fetchPriority="high" />
             </picture>
           </div>
         </div>
