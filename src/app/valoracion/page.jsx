@@ -57,6 +57,19 @@ const LOGROS = [
   { Icon: MicrophoneStageIcon, titulo: "Conferencista", texto: "en México y en el extranjero" },
 ];
 
+// Recortes de fotos reales (sin IA): creativos/landing-valoracion/recortar_trabajos.py
+const TRABAJOS = [
+  { src: "/valoracion/trabajo-carillas.webp", alto: 549, titulo: "Carillas de porcelana", texto: "Con el brillo y la textura de un diente natural.", alt: "Carillas de porcelana hechas por el Dr. Felipe Ramos" },
+  { src: "/valoracion/trabajo-coronas.webp", alto: 378, titulo: "Diente por diente", texto: "El doctor revisa y afina cada detalle con usted.", alt: "Trabajo dental hecho por el Dr. Felipe Ramos" },
+];
+
+const PASOS = [
+  ["Escaneo 3D", "Una copia exacta de sus dientes, sin pastas."],
+  ["Diseño en computadora", "Su pieza se diseña a su medida."],
+  ["Laboratorio propio", "Su pieza se talla aquí, en Durango."],
+  ["Ajuste en el momento", "El doctor la afina con usted."],
+];
+
 function BotonAgendar({ wa, chico = false }) {
   return (
     <a
@@ -126,7 +139,7 @@ export default async function ValoracionPage({ searchParams }) {
             Dr. Felipe Ramos <span className="font-medium text-white/70">· Odontología</span>
           </p>
           <nav aria-label="Secciones" className="hidden items-center gap-6 whitespace-nowrap text-[16px] font-medium text-white/85 xl:flex">
-            <a href="#trabajo" className="hover:text-white">Así trabajamos</a>
+            <a href="#trabajo" className="hover:text-white">Trabajos</a>
             <a href="#doctor" className="hover:text-white">El doctor</a>
             <a href="#ubicacion" className="hover:text-white">Ubicación</a>
           </nav>
@@ -209,67 +222,61 @@ export default async function ValoracionPage({ searchParams }) {
         </div>
       </section>
 
-      {/* ── 2. Así trabajamos: collage con piezas que salen del marco ── */}
-      <section id="trabajo" className="relative scroll-mt-20 px-5 py-20 md:px-10 md:py-28">
+      {/* ── 2. Trabajos reales del doctor, recortados y flotando sobre la página ── */}
+      <section id="trabajo" className="relative isolate scroll-mt-20 overflow-hidden px-5 py-20 md:px-10 md:py-28">
+        {/* Desfase al bajar, sólo con CSS: no pesa y los navegadores viejos simplemente no lo hacen */}
+        <style>{`
+          @keyframes flotar { from { transform: translate3d(0, var(--sube, 50px), 0) } to { transform: translate3d(0, calc(var(--sube, 50px) * -1), 0) } }
+          @supports (animation-timeline: view()) {
+            @media (min-width: 768px) and (prefers-reduced-motion: no-preference) { .flota { animation: flotar linear both; animation-timeline: view() } }
+            ${ver ? ".flota { animation: flotar linear both !important; animation-duration: auto !important; animation-timeline: view() !important }" : ""}
+          }
+        `}</style>
         <div className="mx-auto max-w-[1200px]">
-          <Etiqueta className="text-center">Así trabajamos</Etiqueta>
-          <Titulo className="mt-3 text-center">
-            Todo se hace aquí, con tecnología digital
-          </Titulo>
+          <Etiqueta className="text-center">Trabajos del doctor</Etiqueta>
+          <Titulo className="mt-3 text-center">Así se ve su trabajo</Titulo>
 
-          <div className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-12 md:gap-5">
-            {/* 01 escaneo */}
-            <article className="relative min-h-[360px] min-w-0 overflow-hidden border border-white/10 bg-[#0c0c0e] md:col-span-7 md:min-h-[440px]">
-              <Image src="/valoracion/escaneo.jpg" alt="" fill sizes="(min-width: 768px) 58vw, 100vw" className="object-cover object-[70%_center] opacity-80" />
-              <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#050506] via-black/30 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-7">
-                <p className={`text-[40px] font-extrabold leading-none ${ORO}`}>01</p>
-                <h3 className="mt-2 text-[28px] font-bold text-white">Escaneo 3D</h3>
-                <p className="mt-1 text-[18px] text-white/85">Una copia exacta de sus dientes, sin pastas.</p>
+          {/* Pieza principal */}
+          <figure className="relative mt-10 md:mt-12">
+            <div aria-hidden className="absolute inset-x-0 top-1/2 -z-10 h-[170%] -translate-y-1/2 bg-[radial-gradient(ellipse_50%_42%_at_50%_45%,rgba(255,255,255,0.11),transparent)]" />
+            <div className="flota -mx-3 md:mx-auto md:max-w-[1060px]">
+              <Image src="/valoracion/trabajo-diseno.webp" alt="Diseño de sonrisa hecho por el Dr. Felipe Ramos" width={1300} height={362} sizes="(min-width: 768px) 1060px, 100vw" className="h-auto w-full" />
+            </div>
+            <figcaption className="mt-8 text-center md:mt-14">
+              <p className="text-[28px] font-bold text-white md:text-[34px]">Diseño de sonrisa</p>
+              <p className="mt-1 text-[19px] text-white/85">Forma, tamaño y color pensados para su cara.</p>
+            </figcaption>
+          </figure>
+
+          {/* Dos piezas más, alternadas */}
+          {TRABAJOS.map(({ src, alto, titulo, texto, alt }, i) => (
+            <figure key={src} className="relative mt-20 grid grid-cols-1 items-center gap-8 md:mt-32 md:grid-cols-12 md:gap-14">
+              <div className={`flota relative min-w-0 md:col-span-8 ${i % 2 ? "md:order-2 md:-mr-8" : "md:-ml-8"}`} style={{ "--sube": "36px" }}>
+                <div aria-hidden className="absolute inset-x-0 top-1/2 -z-10 h-[170%] -translate-y-1/2 bg-[radial-gradient(ellipse_50%_42%_at_50%_45%,rgba(255,255,255,0.09),transparent)]" />
+                <Image src={src} alt={alt} width={1300} height={alto} sizes="(min-width: 768px) 800px, 100vw" className="h-auto w-full" />
               </div>
-            </article>
+              <figcaption className="min-w-0 text-center md:col-span-4 md:text-left">
+                <p className="text-[28px] font-bold leading-tight text-white md:text-[34px]">{titulo}</p>
+                <p className="mt-2 text-[19px] leading-[1.5] text-white/85">{texto}</p>
+              </figcaption>
+            </figure>
+          ))}
+          <p className="mt-12 text-center text-[16px] text-white/70">Trabajos reales del Dr. Felipe Ramos. Cada caso es distinto.</p>
 
-            {/* 02 diseño */}
-            <article className="relative min-h-[360px] min-w-0 overflow-hidden border border-white/10 bg-[#0c0c0e] md:col-span-5 md:min-h-[440px]">
-              <Image src="/valoracion/diseno.jpg" alt="" fill sizes="(min-width: 768px) 42vw, 100vw" className="object-cover opacity-70" />
-              <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#050506] via-black/40 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-7">
-                <p className={`text-[40px] font-extrabold leading-none ${ORO}`}>02</p>
-                <h3 className="mt-2 text-[28px] font-bold text-white">Diseño en computadora</h3>
-                <p className="mt-1 text-[18px] text-white/85">Su pieza se diseña a su medida.</p>
-              </div>
-            </article>
+          {/* Cómo se hace: cuatro pasos, sin fotos */}
+          <ol className="mt-20 grid grid-cols-1 gap-x-8 gap-y-7 border-t border-white/10 pt-12 sm:grid-cols-2 lg:grid-cols-4">
+            {PASOS.map(([t, d], i) => (
+              <li key={t} className="flex min-w-0 gap-4 lg:block">
+                <p className={`w-[44px] shrink-0 text-[34px] font-extrabold leading-none ${ORO}`}>0{i + 1}</p>
+                <div className="min-w-0 lg:mt-3">
+                  <h3 className="text-[22px] font-bold leading-tight text-white">{t}</h3>
+                  <p className="mt-1 text-[18px] leading-[1.45] text-white/85">{d}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
 
-            {/* 03 fresadora recortada que sale del marco */}
-            <article className="relative mt-24 min-h-[360px] min-w-0 border border-white/10 bg-gradient-to-br from-[#1a1a1d] to-[#0a0a0b] md:col-span-5 md:mt-28 md:min-h-[420px]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/valoracion/fresadora-recorte.webp"
-                alt="Fresadora del laboratorio"
-                loading="lazy"
-                className="absolute -top-24 left-1/2 h-[118%] w-auto max-w-none -translate-x-1/2 drop-shadow-[0_30px_40px_rgba(0,0,0,0.8)] md:-top-28"
-              />
-              <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#050506] to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-7">
-                <p className={`text-[40px] font-extrabold leading-none ${ORO}`}>03</p>
-                <h3 className="mt-2 text-[28px] font-bold text-white">Laboratorio propio</h3>
-                <p className="mt-1 text-[18px] text-white/85">Su pieza se talla aquí, en Durango.</p>
-              </div>
-            </article>
-
-            {/* 04 resultado */}
-            <article className="relative min-h-[360px] min-w-0 overflow-hidden border border-white/10 bg-[#0c0c0e] md:col-span-7 md:mt-28 md:min-h-[420px]">
-              <Image src="/photos/Imagen12.jpg" alt="" fill sizes="(min-width: 768px) 58vw, 100vw" className="object-cover opacity-75" />
-              <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#050506] via-black/40 to-black/10" />
-              <div className="absolute inset-x-0 bottom-0 p-7">
-                <p className={`text-[40px] font-extrabold leading-none ${ORO}`}>04</p>
-                <h3 className="mt-2 text-[28px] font-bold text-white">Ajuste en el momento</h3>
-                <p className="mt-1 text-[18px] text-white/85">El doctor revisa y afina cada detalle con usted.</p>
-              </div>
-            </article>
-          </div>
-
-          <div className="mt-12 flex justify-center">
+          <div className="mt-14 flex justify-center">
             <AgendarConPagos wa={tema.wa} />
           </div>
         </div>
