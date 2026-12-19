@@ -12,7 +12,6 @@ import {
   StarIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { WHATSAPP_CONSULTORIO, waConsultorio } from "@/lib/consultorio";
-import VideoFresado from "./video-fresado";
 
 /**
  * Página de los anuncios de Google. Cada grupo manda su tema:
@@ -127,31 +126,30 @@ export default async function ValoracionPage({ searchParams }) {
 
       {/* ── 1. Portada: el doctor al centro, su trabajo alrededor ── */}
       <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-[68px] md:min-h-[860px]">
-        {/* Escenario: foto compuesta + fresadora en movimiento en el mismo lugar */}
+        {/* Fondo tenue: humo con el trabajo del doctor apenas asomado. La intensidad se ajusta con la opacidad. */}
         <div aria-hidden className="absolute inset-0 -z-20 overflow-hidden">
-          <div className="vz-acercar absolute left-1/2 top-0 h-full min-w-full -translate-x-1/2 aspect-[900/1500] md:aspect-[1920/1100]">
+          <div className="vz-acercar absolute left-1/2 top-0 h-full min-w-full -translate-x-1/2 aspect-[900/1500] md:aspect-[1920/1080]">
             <picture>
               <source media="(min-width: 768px)" srcSet="/valoracion/hero-fondo.jpg" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/valoracion/hero-fondo-cel.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" fetchPriority="high" />
+              <img src="/valoracion/hero-fondo-cel.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" fetchPriority="high" />
             </picture>
-            <VideoFresado className="absolute left-[-18.9%] top-[9.3%] w-[53.5%] opacity-90 mix-blend-lighten [mask-image:radial-gradient(ellipse_at_center,#000_55%,transparent_72%)] md:left-[7.8%] md:top-[5.5%] md:w-[28.6%]" />
           </div>
         </div>
 
         {/* Sombra a la izquierda y abajo para que el texto se lea */}
-        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black via-black/10 to-transparent md:bg-[linear-gradient(to_right,rgba(0,0,0,0.85),rgba(0,0,0,0.2)_38%,transparent_55%),linear-gradient(to_top,#000,transparent_45%)]" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,#000_22%,rgba(0,0,0,0.75)_36%,transparent_56%)] md:bg-[radial-gradient(ellipse_55%_60%_at_0%_100%,rgba(0,0,0,0.9),transparent),linear-gradient(to_top,#000,transparent_45%)]" />
 
         {/* Palabra clave gigante detrás del doctor */}
         <p
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-[84px] -z-10 select-none text-center font-extrabold uppercase leading-none tracking-[-0.03em] text-[clamp(64px,16vw,230px)] bg-gradient-to-b from-white/85 via-white/40 to-white/0 bg-clip-text text-transparent md:top-[90px]"
+          className="pointer-events-none absolute inset-x-0 top-[84px] -z-20 select-none md:-z-10 text-center font-extrabold uppercase leading-none tracking-[-0.03em] text-[clamp(64px,16vw,230px)] bg-gradient-to-b from-white/85 via-white/40 to-white/0 bg-clip-text text-transparent md:top-[90px]"
         >
           {tema.clave}
         </p>
 
         {/* El doctor */}
-        <div className="pointer-events-none absolute bottom-0 left-1/2 -z-10 h-[64%] w-auto -translate-x-1/2 md:h-[86%]">
+        <div className="pointer-events-none absolute bottom-[15%] left-1/2 -z-20 h-[70%] w-auto -translate-x-1/2 md:bottom-0 md:-z-10 md:h-[86%]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/valoracion/doctor.webp"
@@ -170,7 +168,7 @@ export default async function ValoracionPage({ searchParams }) {
             <p className="mt-3 text-[19px] font-medium leading-[1.5] text-white/90">
               Con el <span className={ORO}>Dr. Felipe Ramos</span>. Más de 30 años diseñando y fabricando dientes aquí mismo.
             </p>
-            <div className="mt-6 flex justify-center md:justify-start">
+            <div className="mt-6 hidden md:flex">
               <BotonAgendar wa={tema.wa} />
             </div>
             <p className="mt-3 text-[16px] text-white/75">La valoración tiene costo · 6 MSI con tarjetas participantes</p>
@@ -262,12 +260,13 @@ export default async function ValoracionPage({ searchParams }) {
         <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_30%_60%,rgba(212,180,131,0.10),transparent_55%)]" />
         <div className="mx-auto grid max-w-[1320px] grid-cols-1 items-end gap-6 md:grid-cols-2">
           <div className="relative order-2 mx-auto w-full max-w-[640px] md:order-1">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/valoracion/doctor-libro.webp"
+            <Image
+              src="/valoracion/doctor-libro.jpg"
               alt="El Dr. Felipe Ramos junto a su libro El Arte de Hacer Dientes"
-              loading="lazy"
-              className="h-auto w-full [mask-image:linear-gradient(to_bottom,#000_70%,transparent)]"
+              width={1400}
+              height={1097}
+              sizes="(min-width: 768px) 60vw, 100vw"
+              className="h-auto w-full [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,#000_14%,#000_74%,transparent),linear-gradient(to_bottom,transparent,#000_16%,#000_76%,transparent)]"
             />
           </div>
           <div className="order-1 min-w-0 px-5 pt-20 md:order-2 md:px-10 md:py-28">
