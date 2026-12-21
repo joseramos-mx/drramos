@@ -169,23 +169,21 @@ export default async function ValoracionPage({ searchParams }) {
         {/* Sombra a la izquierda y abajo para que el texto se lea */}
         <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,#050506_26%,rgba(5,5,6,0.75)_40%,transparent_58%)] md:bg-[radial-gradient(ellipse_55%_60%_at_0%_100%,rgba(5,5,6,0.9),transparent),linear-gradient(to_top,#050506,transparent_45%)]" />
 
-        {/* Palabra clave gigante detrás del doctor. Con dos palabras ("Implantes dentales"): en celular van
-            una sobre otra; en computadora, una a cada lado de la cabeza para que se lean completas. */}
+        {/* Palabra clave gigante detrás del doctor. Con dos palabras ("Implantes dentales") van en dos
+            renglones; el tamaño también depende del alto para que los hombros no tapen el segundo. */}
         <p
           aria-hidden
           data-capa="0.2"
-          className={`pointer-events-none absolute inset-x-0 -z-20 flex select-none flex-col items-center text-center font-extrabold uppercase leading-[0.95] tracking-[-0.03em] md:-z-10 ${
+          className={`pointer-events-none absolute inset-x-0 -z-20 flex select-none flex-col items-center text-center font-extrabold uppercase leading-[0.92] tracking-[-0.03em] md:-z-10 ${
             tema.clave.length > 1
-              ? "top-[80px] text-[clamp(44px,14.4vw,96px)] md:top-[17%] md:grid md:grid-cols-2 md:gap-[13vw] md:px-6 md:text-[clamp(44px,6.5vw,124px)]"
+              ? "top-[80px] text-[clamp(44px,14.4vw,96px)] md:text-[min(13vw,20svh,176px)]"
               : "top-[84px] text-[clamp(64px,16vw,230px)] md:top-[90px]"
           }`}
         >
-          {tema.clave.map((palabra, i) => (
+          {tema.clave.map((palabra) => (
             <span
               key={palabra}
-              className={`bg-gradient-to-b bg-clip-text pr-[0.04em] text-transparent ${
-                tema.clave.length > 1 ? `from-white/80 to-white/30 ${i ? "md:justify-self-start" : "md:justify-self-end"}` : "from-white/70 via-white/30 to-white/0"
-              }`}
+              className="bg-gradient-to-b from-white/70 via-white/30 to-white/0 bg-clip-text pr-[0.04em] text-transparent"
             >
               {palabra}
             </span>
