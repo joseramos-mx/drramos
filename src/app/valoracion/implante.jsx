@@ -85,7 +85,7 @@ export default function Implante() {
           aria-live="polite"
           className={`absolute inset-x-0 top-[13%] text-balance text-center text-[22px] font-bold leading-tight text-white transition-opacity duration-500 md:text-[28px] ${armado ? "opacity-100 delay-[5000ms]" : "opacity-0"}`}
         >
-          {armado ? "Por fuera sólo se ve la corona. Lo demás queda dentro." : ""}
+          {armado ? "Un diente fijo, para comer y sonreír con seguridad." : ""}
         </p>
       </div>
 
