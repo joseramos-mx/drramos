@@ -1,15 +1,8 @@
-import { Albert_Sans } from "next/font/google";
+import { albertGruesa } from "@/letras";
 import Medicion from "@/components/medicion";
 import GoogleAds from "../components/google-ads";
 
 // Una sola tipografía en toda la página (Jesús, 2026-12-18: mezclar se veía sucio).
-const albert = Albert_Sans({
-  variable: "--font-albert",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-});
-
 export const metadata = {
   title: { absolute: "Valoración dental en Durango | Dr. Felipe Ramos" },
   description:
@@ -26,7 +19,7 @@ export const metadata = {
 export default function ValoracionLayout({ children }) {
   return (
     <div
-      className={`${albert.variable} min-h-screen bg-[#050506] text-[#f5f5f5] antialiased font-[family-name:var(--font-albert)]`}
+      className={`${albertGruesa.variable} min-h-screen bg-[#050506] text-[#f5f5f5] antialiased font-[family-name:var(--font-albert)]`}
     >
       <Medicion />
       <GoogleAds />

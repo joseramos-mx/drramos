@@ -21,7 +21,7 @@ import { WHATSAPP_CONSULTORIO } from "@/lib/consultorio";
 
 /**
  * Página de los anuncios de Google. Cada grupo manda su tema:
- *   /valoracion?tema=implantes · /valoracion?tema=coronas · /valoracion (general)
+ *   /valoracion?tema=implantes · /valoracion?tema=coronas · ?tema=carillas · /valoracion (general)
  * Dirección de Jesús (2026-12-18), con sus referencias (página "estoicismo" y God of War):
  * el doctor recortado al centro y alrededor su trabajo (fresadora, consultorio, escáner,
  * sonrisas) oscurecido; palabra clave gigante detrás; secciones tipo collage con recortes
@@ -41,6 +41,12 @@ const TEMAS = {
     clave: ["Coronas", "dentales"],
     titulo: "Coronas y prótesis dentales en Durango",
     wa: "Hola, me interesan las coronas o prótesis y quiero agendar mi valoración con el Dr. Felipe Ramos",
+  },
+  carillas: {
+    clave: ["Carillas", "dentales"],
+    titulo: "Carillas y diseño de sonrisa en Durango",
+    wa: "Hola, me interesan las carillas o el diseño de sonrisa y quiero agendar mi valoración con el Dr. Felipe Ramos",
+    busca: "estetica", // así se llama en el CRM
   },
   general: {
     clave: ["Dentista"],
@@ -128,9 +134,15 @@ function Pie({ titulo, texto, grande = false }) {
   );
 }
 
+const temaDe = (sp) => (Object.hasOwn(TEMAS, sp?.tema || "") ? sp.tema : "general");
+
+export async function generateMetadata({ searchParams }) {
+  return { title: { absolute: `${TEMAS[temaDe(await searchParams)].titulo} | Dr. Felipe Ramos` } };
+}
+
 export default async function ValoracionPage({ searchParams }) {
   const sp = (await searchParams) || {};
-  const clave = Object.hasOwn(TEMAS, sp.tema || "") ? sp.tema : "general";
+  const clave = temaDe(sp);
   const tema = TEMAS[clave];
   const principal = sp.tema === "coronas" ? "e" : "b"; // el caso grande va con lo que buscó
   const ver = sp.mov === "1"; // sólo para revisar la animación en equipos con "reducir movimiento"
@@ -238,7 +250,7 @@ export default async function ValoracionPage({ searchParams }) {
           <div className="hidden lg:block" />
           {/* El formulario, a la vista desde que abre */}
           <div data-agendar id="agendar" className="mx-auto w-full min-w-0 max-w-[460px] scroll-mt-24">
-            <Formulario tema={clave} wa={tema.wa} tel={TEL} />
+            <Formulario tema={tema.busca || clave} wa={tema.wa} tel={TEL} />
           </div>
         </div>
       </section>
@@ -373,7 +385,7 @@ export default async function ValoracionPage({ searchParams }) {
             El doctor revisa su boca con escáner 3D y radiografía digital, y le explica en pantalla qué opciones tiene.
           </p>
           <div data-agendar className="mx-auto mt-8 w-full max-w-[460px]">
-            <Formulario tema={clave} wa={tema.wa} tel={TEL} />
+            <Formulario tema={tema.busca || clave} wa={tema.wa} tel={TEL} />
           </div>
           {/* Mapa con la ficha del consultorio; sólo se descarga al acercarse */}
           <iframe
