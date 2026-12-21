@@ -1,19 +1,4 @@
-import { Cormorant_Garamond, Albert_Sans } from "next/font/google";
-
-const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
-  subsets: ["latin"],
-  weight: ["300", "400", "500"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
-const albert = Albert_Sans({
-  variable: "--font-albert",
-  subsets: ["latin"],
-  weight: ["200", "300", "400", "500", "600"],
-  display: "swap",
-});
+import { albert, cormorant } from "@/letras";
 
 export const metadata = {
   title: { absolute: "CRM | Dr. Felipe Ramos" },
