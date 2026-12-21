@@ -39,7 +39,12 @@ export default function Implante() {
         <div className={`absolute inset-0 ${suave}`} style={{ transform: armado ? "translateX(calc(50% - var(--m)))" : "none" }}>
         <div
           className={`absolute left-[var(--m)] top-0 h-full ${suave}`}
-          style={{ aspectRatio: `${ANCHO} / ${ALTO}`, transformOrigin: "50% 100%", transform: armado ? "translate(-50%, -10%) scale(1.3)" : "none" }}
+          style={{ aspectRatio: `${ANCHO} / ${ALTO}`, transform: armado ? "translateX(-50%)" : "none" }}
+        >
+        {/* Crece hasta el final, con la corona ya abajo (si crece antes, las piezas se enciman al texto) */}
+        <div
+          className={`absolute inset-0 origin-bottom ${suave}`}
+          style={{ transform: armado ? "translateY(-10%) scale(1.3)" : "none", transitionDelay: armado ? "4300ms" : "0ms" }}
         >
           {/* Luz suave detrás para que el metal se despegue del negro */}
           <div aria-hidden className="absolute -inset-x-[45%] inset-y-0 bg-[radial-gradient(ellipse_50%_46%_at_50%_55%,rgba(150,165,190,0.20),transparent)]" />
@@ -55,15 +60,16 @@ export default function Implante() {
                 left: pct(x - X, ANCHO), top: pct(y - Y, ALTO), width: pct(w, ANCHO), height: pct(h, ALTO),
                 transform: armado && baja ? `translateY(${pct(baja, h)})` : "none",
                 opacity: armado && n === "encia-frente" ? 0.4 : 1,
-                transitionDelay: `${armado ? 700 + turno * 1250 : Math.max(0, 2 - turno) * 500}ms`,
+                transitionDelay: `${armado ? 700 + turno * 1250 : 900 + Math.max(0, 2 - turno) * 500}ms`,
               }}
             />
           ))}
         </div>
         </div>
+        </div>
 
         {/* Nombre de cada pieza, a su altura */}
-        <ul className={`transition-opacity duration-500 ${armado ? "opacity-0" : "opacity-100 delay-[2300ms]"}`} aria-hidden={armado}>
+        <ul className={`transition-opacity duration-500 ${armado ? "opacity-0" : "opacity-100 delay-[3200ms]"}`} aria-hidden={armado}>
           {NOMBRES.map(({ num, y, desde, t, d }) => (
             <li
               key={t}
@@ -83,7 +89,7 @@ export default function Implante() {
         </ul>
         <p
           aria-live="polite"
-          className={`absolute inset-x-0 top-[13%] text-balance text-center text-[22px] font-bold leading-tight text-white transition-opacity duration-500 md:text-[28px] ${armado ? "opacity-100 delay-[5000ms]" : "opacity-0"}`}
+          className={`absolute inset-x-0 top-[13%] text-balance text-center text-[22px] font-bold leading-tight text-white transition-opacity duration-500 md:text-[28px] ${armado ? "opacity-100 delay-[5400ms]" : "opacity-0"}`}
         >
           {armado ? "Un diente fijo, para comer y sonreír con seguridad." : ""}
         </p>
