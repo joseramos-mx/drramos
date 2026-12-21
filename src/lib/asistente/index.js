@@ -20,7 +20,7 @@
 import { entraALaPrueba, grupoPrecio } from "@/lib/prueba-precio";
 import Anthropic from "@anthropic-ai/sdk";
 import { INSTRUCCIONES } from "./conocimiento";
-import { esSoloCortesia } from "./cortesia";
+import { esSoloCortesia, esSoloSaludo } from "./cortesia";
 import { armar, catalogo, costoSinPregunta, elegiblesDe, textosEfectivos } from "./respuestas";
 import { anuncioDe } from "@/lib/anuncios";
 import { modoDe } from "./modo";
@@ -638,6 +638,9 @@ export function repiteLoMismo(orden, texto, ids = [], textos = {}) {
   if (!ultimaAsistente) return false;
   const despues = orden.slice(orden.lastIndexOf(ultimaAsistente) + 1);
   if (!despues.some((m) => m.direccion === "entrada")) return false;
+  // "Costo" + "Entre semana" juntos: aunque el costo ya se haya dicho, la plática avanza (ofrece horas)
+  const avanza = (ids || []).length > 1 && ids.some((id) => ["invitar_valoracion", "ofrecer_horarios", "confirmar_cita", "pedir_datos", "pedir_nombre"].includes(id));
+  if (avanza) return false;
   const nuevo = normal(texto).slice(0, 70);
   if (nuevo.length >= 20 && normal(ultimaAsistente.texto).includes(nuevo)) return true;
   if (!(ids || []).includes("precio_tratamiento")) return false;
@@ -646,7 +649,36 @@ export function repiteLoMismo(orden, texto, ids = [], textos = {}) {
   return Boolean(marca) && orden.slice(-12).some((m) => m.direccion === "salida" && m.via === "asistente" && normal(m.texto).includes(marca));
 }
 
+/**
+ * Ya se le pidió su nombre para apartar el lugar y contestó otra cosa ("necesito una prótesis"): se
+ * le insiste con la respuesta aprobada pedir_nombre. Antes el modelo lo pedía con palabras propias,
+ * eso quedaba de borrador y el paciente creía que ya tenía su cita.
+ */
+export function insistirNombre(d, orden, textos = {}) {
+  const ultima = [...orden].reverse().find((m) => m.direccion === "salida");
+  const pedido = normal(textos.pedir_datos);
+  if (!pedido || !textos.pedir_nombre || !normal(ultima?.texto).includes(pedido)) return d;
+  if (d.acciones?.some((a) => a.herramienta === "agendar_valoracion" && a.resultado?.ok)) return d;
+  if (d.tipo === "libre" && /\bnombre\b/i.test(d.texto)) return { ...d, tipo: "aprobada", ids: ["pedir_nombre"], texto: textos.pedir_nombre };
+  if (d.tipo === "aprobada" && d.ids?.includes("pedir_datos"))
+    return { ...d, ids: d.ids.map((id) => (id === "pedir_datos" ? "pedir_nombre" : id)), texto: d.texto.replace(textos.pedir_datos, textos.pedir_nombre) };
+  return d;
+}
+
+/**
+ * El mensaje `waId` llegó mientras salía la respuesta al anterior, así que quedó ARRIBA de ella y
+ * parecía contestado ("¡Hola!" · "Costo de una corona" · respuesta al hola). Nadie lo ha
+ * contestado: se pasa al final. No aplica si después escribió la Dra. Gaby.
+ */
+export function ponerAlFinal(orden, waId) {
+  const i = orden.findIndex((m) => m.wa_id === waId);
+  if (i < 0 || !orden.slice(i + 1).some((m) => m.direccion === "salida")) return orden;
+  if (!orden.slice(i + 1).every((m) => m.direccion === "salida" && m.via === "asistente")) return orden;
+  return [...orden.slice(0, i), ...orden.slice(i + 1), orden[i]];
+}
+
 const REGLAS_PLATICA = [
+  "Si entre lo que falta contestar está \"Agendar valoración\", \"Entre semana\", \"Sábado\", un día o una hora JUNTO con otra pregunta (costo, ubicación…), contesta la pregunta Y sigue con la cita en el mismo envío (p. ej. ids: [\"ubicacion\", \"invitar_valoracion\"], o [\"precio_valoracion\", \"ofrecer_horarios\"] después de consultar la agenda). Nunca dejes ir la cita.",
   "Si hay VARIOS mensajes del paciente sin contestar, contesta lo que preguntó en todos, sobre todo en el ÚLTIMO (p. ej. si primero preguntó el costo y luego dónde están, contesta las dos cosas). No repitas una respuesta que ya le diste.",
   "Si ya le ofreciste horarios, eligió uno y le pediste su nombre, y ahora ya lo dio (aunque en medio haya preguntado otra cosa, como la dirección), AGENDA de inmediato con ese día y hora y contesta también su pregunta. No vuelvas a empezar.",
   "En cuanto tengas día, hora y nombre, AGENDA con agendar_valoracion en ese mismo turno. Nunca contestes \"le confirmo\" o \"queda agendada\" sin haber llamado a agendar_valoracion: la cita sólo existe si la herramienta respondió ok. Si no dijo qué quiere mejorar, motivo = \"no lo dijo\".",
@@ -707,11 +739,11 @@ export async function atenderConAsistente(admin, telefono, waId) {
 
   const { data: filas } = await admin
     .from("whatsapp_mensajes")
-    .select("direccion, via, tipo, texto, enviado_en")
+    .select("wa_id, direccion, via, tipo, texto, enviado_en")
     .eq("telefono", telefono)
     .order("enviado_en", { ascending: false })
     .limit(40);
-  const orden = (filas || []).reverse();
+  const orden = ponerAlFinal((filas || []).reverse(), waId);
   const messages = historial(orden);
   if (messages[messages.length - 1]?.role !== "user") return;
 
@@ -723,7 +755,9 @@ export async function atenderConAsistente(admin, telefono, waId) {
     ultimaSalida &&
     !String(ultimaSalida.texto || "").includes("?") && // a una pregunta, un "gracias" puede ser respuesta
     nuevas.length &&
-    nuevas.every((m) => m.direccion === "entrada" && m.tipo === "text" && esSoloCortesia(m.texto))
+    nuevas.every((m) => m.direccion === "entrada" && m.tipo === "text" && esSoloCortesia(m.texto)) &&
+    // "Buen día" una hora después no es despedida: es que viene a preguntar algo
+    !(nuevas.every((m) => esSoloSaludo(m.texto)) && new Date(nuevas[0].enviado_en) - new Date(ultimaSalida.enviado_en) > 3600 * 1000)
   ) {
     const { data: editadas } = await admin.from("asistente_respuestas").select("*");
     const gracias = textosEfectivos(editadas || []).gracias;
@@ -802,8 +836,10 @@ export async function atenderConAsistente(admin, telefono, waId) {
   // Contestó "¿cómo se enteró?" con un botón (ya después de agendar): se guarda y se le da las gracias,
   // sin consultar al modelo. Sólo si la pregunta fue lo último que le mandamos.
   const ORIGEN_BOTON = { "facebook o instagram": "facebook", google: "google", "recomendación": "recomendacion", recomendacion: "recomendacion" };
-  const ultimoTexto = String(sinContestar[sinContestar.length - 1]?.texto || "").trim().toLowerCase();
-  const origenElegido = sinContestar.length === 1 ? ORIGEN_BOTON[ultimoTexto] : null;
+  // ("Gracias" + "Facebook o Instagram" también: lo demás es cortesía)
+  const origenDe = (m) => ORIGEN_BOTON[String(m.texto || "").trim().toLowerCase()];
+  const conOrigen = sinContestar.filter(origenDe);
+  const origenElegido = conOrigen.length && sinContestar.every((m) => origenDe(m) || esSoloCortesia(m.texto)) ? origenDe(conOrigen.at(-1)) : null;
   if (origenElegido && textos.preguntar_origen && String(ultimaSalida?.texto || "").includes(textos.preguntar_origen.slice(0, 30))) {
     if (!paciente.origen) await admin.from("pacientes").update({ origen: origenElegido }).eq("id", paciente.id);
     if (modo === "automatico" && !(await ellaLoTomo())) {
@@ -849,6 +885,7 @@ export async function atenderConAsistente(admin, telefono, waId) {
     const id = aprobadaIgual(d.texto, textos);
     if (id) d = { ...d, tipo: "aprobada", ids: [id] };
   }
+  d = insistirNombre(d, orden, textos);
   if (d.tipo === "libre") {
     let veredicto = await revisar(d.texto);
     // Segunda oportunidad antes de pasarle el chat a la Dra. Gaby: que la respuesta siga la
@@ -1110,6 +1147,7 @@ export async function probarConversacion({ conversacion, agendaLlena = false, ci
   } catch (e) {
     return { error: String(e?.message || e).slice(0, 300), uso };
   }
+  d = insistirNombre(d, filas, textos);
   if (d.tipo === "libre") {
     const problema = filtroDuro(d.texto);
     const ultimos = filas.slice(-6).map((m) => `${m.direccion === "entrada" ? "Paciente" : "Consultorio"}: ${textoParaAsistente(m)}`).join("\n");

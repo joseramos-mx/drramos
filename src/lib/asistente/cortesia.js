@@ -18,7 +18,7 @@ const PALABRAS = new Set(
 // Debe agradecer o despedirse: un "sí", "ok" o "va" solo puede ser la respuesta a una pregunta
 const CIERRE = new RegExp(
   "\\b(gracias|grax|thx|muchisimas|igualmente|bonito dia|buen dia|lindo dia|feliz dia|buenas tardes|buenas noches|" +
-    "bonita tarde|bonita noche|buen fin|nos vemos|hasta luego|hasta pronto|hasta manana|saludos|bendiciones|" +
+    "(bonit|lind|buen|excelente)[ao]? (tarde|noche|fin)|(bonito|lindo|excelente) (dia|fin)|nos vemos|hasta luego|hasta pronto|hasta manana|saludos|bendiciones|" +
     "dios le bendiga|cuidese|cuidense|adios|bye|muy amable|que este bien|que le vaya bien)\\b"
 );
 
@@ -38,4 +38,12 @@ export function esSoloCortesia(texto) {
   if (!palabras.length || palabras.length > 14) return false;
   if (!palabras.every((p) => PALABRAS.has(p))) return false;
   return CIERRE.test(palabras.join(" "));
+}
+
+/**
+ * "Buen día" o "Buenas tardes" a secas puede ser despedida o SALUDO. Si llega mucho después de lo
+ * último que se habló, es saludo (viene a preguntar algo) y no se contesta "¡Con gusto!".
+ */
+export function esSoloSaludo(texto) {
+  return /^(muy )?(buen dia|buenos dias|buenas( tardes| noches)?)( (dr|dra|doctor))?$/.test(normalizar(texto).replace(/\s+/g, " "));
 }

@@ -22,9 +22,25 @@ export function nombreGenerico(nombre) {
 
 /** Primer nombre para saludar, o "" si el nombre no sirve para eso. */
 export function primerNombre(nombre) {
-  if (nombreGenerico(nombre)) return "";
-  const p = String(nombre).trim().split(/\s+/)[0];
-  return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
+  return nombreGenerico(nombre) ? "" : nombreDePila(nombre);
+}
+
+/**
+ * Nombre de pila de un nombre que dio la persona. Con abreviatura no se saluda "Ma.":
+ * "Ma. del Pilar Deras" → "María del Pilar"; "J. Jesús Soto" → "Jesús"; "Fco. Javier" → "Javier".
+ */
+export function nombreDePila(nombre) {
+  const partes = String(nombre || "").trim().split(/\s+/).filter(Boolean);
+  if (!partes.length) return "";
+  const bonito = (p) => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
+  if (/^(ma\.?|m[aª]\.|mª)$/i.test(partes[0]) && partes[1]) {
+    const nexos = [];
+    let i = 1;
+    while (i < partes.length - 1 && /^(de|del|la|las|los)$/i.test(partes[i])) nexos.push(partes[i++].toLowerCase());
+    return ["María", ...nexos, bonito(partes[i])].join(" ");
+  }
+  const abreviado = /^(\p{L}|\p{L}{1,4}\.)$/u.test(partes[0]);
+  return bonito(abreviado && partes[1] ? partes[1] : partes[0]);
 }
 
 /** ¿Las dos fichas son de la misma persona? (una sin nombre real, o los mismos dos primeros nombres) */

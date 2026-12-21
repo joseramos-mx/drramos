@@ -7,7 +7,7 @@ import { avisarMensajeNuevo, guardarMedia, supabaseServicio } from "@/lib/mensaj
 import { atenderConAsistente } from "@/lib/asistente";
 import { modoDe } from "@/lib/asistente/modo";
 import { atenderBotonCita, leerBoton } from "@/lib/mi-cita";
-import { atenderMenu, leerMenu, seContestaSola } from "@/lib/menu";
+import { atenderMenu, hayAlgoSinContestar, leerMenu, seContestaSola } from "@/lib/menu";
 
 /**
  * Buzón de WhatsApp: recibe los webhooks de la Cloud API de Meta
@@ -154,7 +154,16 @@ export async function POST(request) {
       // Teléfonos de prueba: siempre "Contesta solo". Con ASISTENTE_ANUNCIOS: sólo quien llegó de esos anuncios
       const modoTel = process.env.ANTHROPIC_API_KEY ? await modoDe(supabase, modo, telefono) : modo;
       if (menu && modoTel === "automatico" && !loLlevaElla) {
-        after(() => atenderMenu(supabaseServicio(), telefono, pacienteId, menu).catch((e) => console.error("[menu]", e)));
+        after(async () => {
+          const admin = supabaseServicio();
+          try {
+            // Si antes tocó o escribió otra cosa que sigue sin respuesta, el asistente contesta todo junto
+            if (await hayAlgoSinContestar(admin, telefono, waId)) await atenderConAsistente(admin, telefono, waId);
+            else await atenderMenu(admin, telefono, pacienteId, menu);
+          } catch (e) {
+            console.error("[menu]", e);
+          }
+        });
       } else if (modoTel !== "apagado" && !loLlevaElla) {
         // Contesta el asistente; a la Dra. Gaby sólo le llega lo que él le pase
         after(() => atenderConAsistente(supabaseServicio(), telefono, waId).catch((e) => console.error("[asistente]", e)));
