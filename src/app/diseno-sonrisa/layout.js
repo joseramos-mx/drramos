@@ -1,22 +1,7 @@
 import Script from "next/script";
-import { Cormorant_Garamond, Albert_Sans } from "next/font/google";
+import { albert, cormorant } from "@/letras";
 import LenisProvider from "./components/lenis-provider";
 import { AplicacionProvider } from "./components/aplicacion-context";
-
-const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
-  subsets: ["latin"],
-  weight: ["300", "400", "500"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
-const albert = Albert_Sans({
-  variable: "--font-albert",
-  subsets: ["latin"],
-  weight: ["200", "300", "400", "500"],
-  display: "swap",
-});
 
 // Meta Pixel — ID público, igual al que usa la Conversions API server-side.
 // Si cambia, también actualiza META_PIXEL_ID en el .env.
