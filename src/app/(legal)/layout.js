@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { albert, cormorant } from "@/letras";
+import Volver from "./volver";
 
 export default function LegalLayout({ children }) {
   return (
@@ -8,18 +9,16 @@ export default function LegalLayout({ children }) {
     >
       <header className="border-b border-white/[0.08]">
         <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between px-8 py-6 md:px-12">
-          <Link
-            href="/diseno-sonrisa"
+          <Volver
             className="font-[family-name:var(--font-cormorant)] text-[18px] font-light italic tracking-[0.01em] text-[#f5f1ea] transition-colors duration-300 hover:text-[#b89968] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b89968]"
           >
             Dr. Felipe de Jesús Ramos
-          </Link>
-          <Link
-            href="/diseno-sonrisa"
+          </Volver>
+          <Volver
             className="font-[family-name:var(--font-albert)] text-[12px] font-light uppercase tracking-[0.22em] text-white/55 transition-colors duration-300 hover:text-[#f5f1ea] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b89968]"
           >
-            Volver a la landing
-          </Link>
+            Volver
+          </Volver>
         </div>
       </header>
 

@@ -2,6 +2,7 @@ import { agendarValoracion, disponibilidad } from "@/lib/asistente";
 import { mandarPlantillaCita } from "@/lib/avisos-cita";
 import { fuenteDeGoogle, formularioAMensajes, textoFormulario } from "@/lib/formulario-a-mensajes";
 import { avisar, supabaseServicio } from "@/lib/mensajes-servidor";
+import { demasiados, deOtraPagina } from "@/lib/freno";
 import { normalizarTelefono } from "@/lib/telefono";
 import { festivosOficiales, hoyDurango, isoDesde, rangoDelDia, SLOT_MIN, sumarDias } from "@/app/agenda/lib";
 import { after } from "next/server";
@@ -36,7 +37,8 @@ const AGENDA_VACIA = {
 
 const esFestivo = (fecha) => festivosOficiales(Number(fecha.slice(0, 4))).some((f) => f.fecha === fecha);
 
-export async function GET() {
+export async function GET(request) {
+  if (demasiados(request, "horarios", { max: 60 })) return json({ dias: [] }, 429);
   if (!configurado() && !enPruebas()) return json({ dias: [] });
   try {
     const admin = enPruebas() ? AGENDA_VACIA : supabaseServicio();
@@ -56,9 +58,11 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  if (deOtraPagina(request)) return json({ ok: false, error: "datos" }, 403);
+  if (demasiados(request, "cita")) return json({ ok: false, error: "escribir" }, 429);
   const cuerpo = await request.json().catch(() => null);
   const { eventId, fecha, hora } = cuerpo || {};
-  if (typeof eventId !== "string" || !eventId || !/^\d{4}-\d{2}-\d{2}$/.test(fecha || "") || !/^\d{1,2}:[03]0$/.test(hora || "")) {
+  if (typeof eventId !== "string" || !eventId || eventId.length > 100 || !/^\d{4}-\d{2}-\d{2}$/.test(fecha || "") || !/^\d{1,2}:[03]0$/.test(hora || "")) {
     return json({ ok: false, error: "datos" }, 400);
   }
   if (fecha > sumarDias(hoyDurango(), DIAS_MAX) || esFestivo(fecha)) return json({ ok: false, error: "ocupado" }, 409);
@@ -93,7 +97,13 @@ export async function POST(request) {
 
     // Una cita próxima por NÚMERO. No se le dice por qué: quien teclea un número ajeno no debe
     // enterarse de que esa persona es paciente. La Dra. Gaby ve la tarjeta y le escribe.
-    const { data: proxima } = await admin.from("citas").select("id").in("paciente_id", ids).gte("inicio", new Date().toISOString()).neq("estado", "cancelada").limit(1);
+    const { data: proxima } = await admin.from("citas").select("id, inicio, notas, created_at").in("paciente_id", ids).gte("inicio", new Date().toISOString()).neq("estado", "cancelada").limit(1);
+    // Reintento: la cita sí quedó, pero con mala señal no alcanzó a enterarse
+    const [yh, ym] = hora.split(":").map(Number);
+    const ya = proxima?.[0];
+    if (ya && String(ya.notas || "").startsWith(NOTA) && new Date(ya.created_at) >= new Date(lead.created_at) && +new Date(ya.inicio) === +new Date(isoDesde(fecha, yh * 60 + ym))) {
+      return json({ ok: true });
+    }
     if (proxima?.length) return json({ ok: false, error: "escribir" }, 409);
 
     const google = await fuenteDeGoogle(admin, lead);
@@ -112,7 +122,7 @@ export async function POST(request) {
     const fin = isoDesde(fecha, h * 60 + m + SLOT_MIN);
     const { data: juntas } = await admin
       .from("citas")
-      .select("id, inicio, paciente_id, paciente:pacientes(id, nombre, whatsapp, etiquetas)")
+      .select("id, inicio, notas, paciente_id, paciente:pacientes(id, nombre, whatsapp, etiquetas)")
       .lt("inicio", fin)
       .gt("fin", inicio)
       .neq("estado", "cancelada")
@@ -124,6 +134,10 @@ export async function POST(request) {
       await admin.from("citas").delete().eq("id", mia.id);
       return json({ ok: false, error: "ocupado" }, 409);
     }
+
+    // La misma persona mandó dos veces a la vez: se queda una
+    const repetidas = juntas.filter((c) => c.paciente_id === r.pacienteId && c.id !== mia.id && String(c.notas || "").startsWith(NOTA)).map((c) => c.id);
+    if (repetidas.length) await admin.from("citas").delete().in("id", repetidas);
 
     after(async () => {
       try {

@@ -41,9 +41,20 @@ function diaCorto(fecha) {
   return [arriba.charAt(0).toUpperCase() + arriba.slice(1), `${d.getUTCDate()} ${f({ month: "short" })}`];
 }
 
+/** fetch que se rinde a los 25 s: con mala señal el botón no se queda esperando para siempre. */
+async function pedir(url, opciones) {
+  const corte = new AbortController();
+  const reloj = setTimeout(() => corte.abort(), 25000);
+  try {
+    return await fetch(url, { ...opciones, signal: corte.signal });
+  } finally {
+    clearTimeout(reloj);
+  }
+}
+
 async function pedirDias() {
   try {
-    const res = await fetch("/api/cita", { cache: "no-store" });
+    const res = await pedir("/api/cita", { cache: "no-store" });
     return (await res.json()).dias || [];
   } catch {
     return [];
@@ -64,6 +75,7 @@ export default function Formulario({ tema, wa, tel }) {
   const [dias, setDias] = useState([]);
   const [fecha, setFecha] = useState("");
   const [hora, setHora] = useState("");
+  const enCurso = useRef(false); // dos toques seguidos = un solo envío (el estado "ocupado" llega tarde)
   const eventId = useRef(null); // el mismo si reintenta
   const poner = (k) => (e) => {
     setError("");
@@ -94,7 +106,7 @@ export default function Formulario({ tema, wa, tel }) {
 
   async function enviarDatos(e) {
     e.preventDefault();
-    if (ocupado) return;
+    if (enCurso.current) return;
     const escrito = leer(e.currentTarget);
     const nombre = escrito.nombre.trim();
     if (nombre.length < 2) {
@@ -106,10 +118,11 @@ export default function Formulario({ tema, wa, tel }) {
       return setError("Revise su WhatsApp: deben ser 10 números.");
     }
     setError("");
+    enCurso.current = true;
     setOcupado(true);
     eventId.current ||= crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     try {
-      const res = await fetch("/api/lead", {
+      const res = await pedir("/api/lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -135,16 +148,27 @@ export default function Formulario({ tema, wa, tel }) {
       medir("Fallo el envio");
       setError("No se pudo enviar. Intente otra vez o escríbanos por WhatsApp.");
     } finally {
+      enCurso.current = false;
       setOcupado(false);
     }
   }
 
-  async function apartar() {
-    if (ocupado || !hora) return;
+  // Número mal escrito: vuelve al primer paso con lo que ya había puesto (formulario nuevo, para que cuente el corregido)
+  function corregir() {
+    medir("Corrigio sus datos");
+    eventId.current = null;
+    setHora("");
     setError("");
+    setPaso("datos");
+  }
+
+  async function apartar() {
+    if (enCurso.current || !hora) return;
+    setError("");
+    enCurso.current = true;
     setOcupado(true);
     try {
-      const res = await fetch("/api/cita", {
+      const res = await pedir("/api/cita", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ eventId: eventId.current, fecha, hora }),
@@ -166,6 +190,7 @@ export default function Formulario({ tema, wa, tel }) {
     } catch {
       setError("No hay conexión. Intente otra vez.");
     } finally {
+      enCurso.current = false;
       setOcupado(false);
     }
   }
@@ -222,6 +247,14 @@ export default function Formulario({ tema, wa, tel }) {
               </div>
             </div>
           ))}
+          <p className="mt-4 text-center text-[16px] leading-snug text-[#3d4654]" data-clarity-mask="true">
+            Le avisamos al <b className="whitespace-nowrap">{telefonoBonito(datos.whatsapp)}</b>
+            <button type="button" onClick={corregir} className="ml-1 min-h-[40px] px-2 font-semibold text-[#173f85] underline underline-offset-4">Corregir</button>
+          </p>
+          <p className="text-center text-[16px] leading-snug text-[#3d4654]">
+            ¿Prefiere otro día?
+            <a href={waConsultorio(wa)} className="ml-1 inline-flex min-h-[40px] items-center px-2 font-semibold text-[#173f85] underline underline-offset-4">Escríbanos</a>
+          </p>
         </div>
         {aviso}
         <button type="button" onClick={apartar} disabled={!hora || ocupado} className={BOTON}>

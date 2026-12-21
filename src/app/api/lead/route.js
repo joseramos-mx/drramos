@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { after } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { demasiados, deOtraPagina } from "@/lib/freno";
 import { formularioAMensajes } from "@/lib/formulario-a-mensajes";
 import { avisar, supabaseServicio } from "@/lib/mensajes-servidor";
 import { telefonoValido } from "@/lib/telefono";
@@ -188,6 +189,9 @@ async function sendToMetaCAPI({ lead, meta, request }) {
 //  Handler
 // ─────────────────────────────────────────────────────────────
 export async function POST(request) {
+  if (deOtraPagina(request)) return Response.json({ ok: false, error: "origin" }, { status: 403 });
+  if (demasiados(request, "lead")) return Response.json({ ok: false, error: "too_many" }, { status: 429 });
+
   let payload;
   try {
     payload = await request.json();
@@ -203,6 +207,9 @@ export async function POST(request) {
 
   if (!eventId || !evento || !track || !nombre || !whatsapp || !answers) {
     return Response.json({ ok: false, error: "missing_fields" }, { status: 400 });
+  }
+  if (typeof eventId !== "string" || eventId.length > 100 || String(nombre).length > 300 || JSON.stringify(answers).length > 2000) {
+    return Response.json({ ok: false, error: "invalid_fields" }, { status: 400 });
   }
   // "Valoracion" = formulario corto de /valoracion (anuncios de Google): sin preguntas y sin evento a Meta.
   const deValoracion = evento === "Valoracion";

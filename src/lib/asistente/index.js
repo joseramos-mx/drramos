@@ -335,17 +335,19 @@ export async function disponibilidad(admin, fecha, { duracion = SLOT_MIN, ignora
   if (!horario) return { error: "Ese día (domingo) el consultorio está cerrado." };
 
   const { desde, hasta } = rangoDelDia(fecha);
-  const { data: citas } = await admin
+  const { data: citas, error: e1 } = await admin
     .from("citas")
     .select("id, inicio, fin")
     .gte("inicio", desde)
     .lt("inicio", hasta)
     .neq("estado", "cancelada");
-  const { data: bloqueos } = await admin
+  const { data: bloqueos, error: e2 } = await admin
     .from("bloqueos")
     .select("id, desde_fecha, hasta_fecha, desde_min, hasta_min, motivo")
     .lte("desde_fecha", fecha)
     .gte("hasta_fecha", fecha);
+  // Si la agenda no contesta, no se ofrece nada: sin esto todo parecería libre
+  if (e1 || e2) return { error: "No se pudo consultar la agenda. Pasa el caso a la Dra. Gaby." };
   const delDia = bloqueosDelDia(bloqueos || [], fecha);
   if (delDia.some((b) => b.todoElDia)) return { fecha, dia: formatFechaLarga(fecha), horarios_libres: "Ese día no hay consulta" };
 
