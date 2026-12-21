@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import AntesDespues from "./antes-despues";
+import Implante from "./implante";
 import Profundidad from "./profundidad";
 import {
   WhatsappLogoIcon,
@@ -246,6 +247,35 @@ export default async function ValoracionPage({ searchParams }) {
           </ul>
         </div>
       </section>
+
+      {/* ── Sólo implantes: qué es y cómo se arma. Va primero porque es justo lo que buscó. ── */}
+      {sp.tema === "implantes" && (
+        <section id="implante" className="relative scroll-mt-20 px-5 pt-16 md:px-10 md:pt-24">
+          <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-14">
+            <div className="min-w-0 text-center lg:text-left">
+              <Etiqueta>Cómo funciona</Etiqueta>
+              <Titulo className="mt-3">Un diente nuevo, con su propia raíz</Titulo>
+              <p className="mt-4 text-[20px] leading-[1.5] text-white/85">
+                Un implante reemplaza el diente que le falta, desde la raíz. Son tres piezas, y se colocan en este orden:
+                el implante, el pilar y la corona.
+              </p>
+              <p className="mt-4 hidden text-[20px] leading-[1.5] text-white/85 lg:block">
+                En su valoración, el doctor le dice si es candidato.
+              </p>
+              <div className="mt-8 hidden lg:block">
+                <AgendarConPagos wa={tema.wa} />
+              </div>
+            </div>
+            <div className="min-w-0">
+              <Implante />
+              <p className="mt-5 text-center text-[20px] leading-[1.5] text-white/85 lg:hidden">
+                En su valoración, el doctor le dice si es candidato.
+              </p>
+              <p className="mt-3 text-center text-[15px] text-white/60">Imagen ilustrativa.</p>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ── 2. Casos reales: antes y después que se desliza ── */}
       <section id="trabajo" className="relative scroll-mt-20 px-5 py-20 md:px-10 md:py-28">
