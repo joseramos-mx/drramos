@@ -16,6 +16,7 @@
  */
 import { enviarBotones, enviarLista } from "@/lib/whatsapp";
 import { sinPregunta, textoCosto, textosEfectivos } from "@/lib/asistente/respuestas";
+import { esSoloCortesia } from "@/lib/asistente/cortesia";
 import { imagenWhatsapp } from "@/lib/consultorio";
 
 const boton = (id, titulo) => ({ id: `menu|${id}`, titulo });
@@ -56,7 +57,7 @@ const OPCIONES = {
 };
 
 /** Respuestas donde no van botones (despedidas, avisos, o cuando hay que escribir: nombre, otro día). */
-const SIN_BOTONES = ["sin_horarios", "pedir_datos", "confirmar_cita", "gracias", "voy_tarde", "ya_llegue", "no_escribir_mas", "escribir_audio"];
+const SIN_BOTONES = ["sin_horarios", "pedir_datos", "pedir_nombre", "confirmar_cita", "gracias", "voy_tarde", "ya_llegue", "no_escribir_mas", "escribir_audio"];
 
 /**
  * Los 3 botones que van debajo de una respuesta del asistente, o null.
@@ -110,6 +111,32 @@ export function leerMenu(respuesta) {
 
 /** ¿Esta opción la contesta el sistema sin el asistente? (agendar y hablar van al asistente) */
 export const seContestaSola = (opcion) => opcion === "opciones" || opcion === "tratamientos" || opcion in OPCIONES;
+
+// Títulos de los botones que se contestan solos: esos toques nunca se quedan sin respuesta
+const TITULOS_SOLOS = new Set([UBICACION, COSTO, MAS, BOTONES_MAS[1], ...FILAS_TRATAMIENTOS].map((b) => b.titulo.toLowerCase()));
+
+/**
+ * ¿Antes de este toque hay algo del paciente que sigue sin respuesta? (p. ej. tocó "Agendar
+ * valoración" y luego luego "Ubicación y horario"). Entonces el toque NO se contesta solo: lo ve el
+ * asistente junto con lo anterior; si no, sólo salía la ubicación y se perdía la cita.
+ */
+export async function hayAlgoSinContestar(admin, telefono, waId) {
+  const { data } = await admin
+    .from("whatsapp_mensajes")
+    .select("wa_id, direccion, tipo, texto, enviado_en")
+    .eq("telefono", telefono)
+    .order("enviado_en", { ascending: false })
+    .limit(12);
+  const desde = Date.now() - 10 * 60 * 1000;
+  for (const m of data || []) {
+    if (m.wa_id === waId) continue;
+    if (m.direccion !== "entrada" || new Date(m.enviado_en).getTime() < desde) return false;
+    const texto = String(m.texto || "").trim();
+    if (["image", "audio", "video", "document", "sticker", "reaction", "formulario"].includes(m.tipo) || !texto) continue;
+    if (!TITULOS_SOLOS.has(texto.toLowerCase()) && !esSoloCortesia(texto)) return true;
+  }
+  return false;
+}
 
 const marca = (botones) => `\n[Botones: ${botones.map((b) => b.titulo).join(" · ")}]`;
 

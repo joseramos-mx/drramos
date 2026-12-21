@@ -8,6 +8,8 @@
  * valoración), nunca promesas de resultados, nunca "especialista".
  * Usar "usted". Mensajes cortos, como de WhatsApp.
  */
+import { nombreDePila } from "@/lib/nombre-paciente";
+
 export const RESPUESTAS = {
   // ── Saludo y datos del consultorio ──
   saludo:
@@ -79,7 +81,8 @@ export const RESPUESTAS = {
   invitar_valoracion: "¿Le acomoda más entre semana o el sábado en la mañana?",
   ofrecer_horarios: "Para el {dia} tenemos libre a las {horarios}. ¿Cuál le acomoda?",
   sin_horarios: "Para el {dia} ya no tenemos espacio. ¿Le acomoda otro día?",
-  pedir_datos: "Perfecto. Para apartar su lugar, ¿me comparte su nombre completo y qué le gustaría mejorar de su sonrisa?",
+  pedir_datos: "Perfecto. Para apartar su lugar, ¿me comparte su nombre completo?",
+  pedir_nombre: "Gracias. Sólo me falta su nombre completo para apartarle el lugar. ¿Me lo comparte? 😊",
   preguntar_origen: "Una última pregunta: ¿cómo se enteró del consultorio?",
   confirmar_cita:
     "¡Listo{nombre}! Su valoración quedó el {dia} a las {hora} con el Dr. Felipe 📍 Gómez Palacio 501 Pte., dentro de Central Médica Santa Ana. Aviso de privacidad: drfelipedejesusramos.com/privacidad",
@@ -161,7 +164,7 @@ export const SECCIONES = [
   ]],
   ["Para agendar la valoración", [
     ["invitar_valoracion", "Invitar a agendar"], ["ofrecer_horarios", "Ofrecer horarios libres"],
-    ["sin_horarios", "Ese día ya no hay lugar"], ["pedir_datos", "Pedir nombre y qué quiere mejorar"],
+    ["sin_horarios", "Ese día ya no hay lugar"], ["pedir_datos", "Pedir el nombre para apartar"], ["pedir_nombre", "Si contestó otra cosa y falta su nombre"],
     ["preguntar_origen", "¿Cómo nos conoció?"], ["confirmar_cita", "Confirmar la cita"],
   ]],
   ["Despedidas y casos especiales", [
@@ -240,7 +243,7 @@ export function armar(idsElegidos, variables = {}, textos = ORIGINALES) {
     if (faltan.length) return { error: `A "${id}" le falta: ${faltan.join(", ")}.` };
     partes.push(
       base
-        .replaceAll("{nombre}", variables.nombre?.trim() ? `, ${variables.nombre.trim().split(" ")[0]}` : "")
+        .replaceAll("{nombre}", variables.nombre?.trim() ? `, ${nombreDePila(variables.nombre)}` : "")
         .replaceAll("{dia}", variables.dia || "")
         .replaceAll("{hora}", variables.hora || "")
         .replaceAll("{horarios}", variables.horarios || "")
