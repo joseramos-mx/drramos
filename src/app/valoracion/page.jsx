@@ -4,6 +4,7 @@ import AntesDespues from "./antes-despues";
 import Formulario, { BarraFija } from "./formulario";
 import Implante from "./implante";
 import Profundidad from "./profundidad";
+import Seguimiento from "./seguimiento";
 import {
   CalendarCheckIcon,
   PhoneIcon,
@@ -49,6 +50,7 @@ const TEMAS = {
 };
 
 const MAPA = "https://g.page/r/Cetfn6-lbzR1EBM";
+const MAPA_EMBEBIDO = "https://www.google.com/maps?cid=8445497958633267179&hl=es-419&z=17&output=embed"; // misma ficha
 const TEL = `tel:+${WHATSAPP_CONSULTORIO}`;
 const TEL_TEXTO = WHATSAPP_CONSULTORIO.slice(-10).replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3");
 const ORO = "text-[#e0ab4a]"; // sólo acentos
@@ -158,6 +160,7 @@ export default async function ValoracionPage({ searchParams }) {
       </header>
 
       {/* ── 1. Portada: el doctor al centro, su trabajo alrededor ── */}
+      <Seguimiento tema={clave} />
       <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-[330px] md:pt-[440px] lg:min-h-[max(100svh,700px)] lg:pt-[68px]">
         <Profundidad forzar={ver} />
         {/* Fondo tenue: humo con el trabajo del doctor apenas asomado. La intensidad se ajusta con la opacidad. */}
@@ -372,7 +375,16 @@ export default async function ValoracionPage({ searchParams }) {
           <div data-agendar className="mx-auto mt-8 w-full max-w-[460px]">
             <Formulario tema={clave} wa={tema.wa} tel={TEL} />
           </div>
-          <div className="mt-14 grid grid-cols-1 gap-6 text-left text-[18px] leading-[1.5] text-white sm:grid-cols-3">
+          {/* Mapa con la ficha del consultorio; sólo se descarga al acercarse */}
+          <iframe
+            title="Mapa: consultorio del Dr. Felipe Ramos"
+            src={MAPA_EMBEBIDO}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+            className="mt-14 block h-[340px] w-full border-0 bg-[#14161b] md:h-[420px]"
+          />
+          <div className="mt-8 grid grid-cols-1 gap-6 text-left text-[18px] leading-[1.5] text-white sm:grid-cols-3">
             <p className="flex gap-3">
               <MapPinIcon size={26} weight="duotone" className={`mt-0.5 shrink-0 ${ORO}`} aria-hidden />
               <span>

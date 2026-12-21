@@ -3,16 +3,18 @@ import { useEffect, useId, useRef, useState } from "react";
 import { CalendarCheckIcon, CheckCircleIcon, CreditCardIcon, PhoneIcon, WhatsappLogoIcon } from "@phosphor-icons/react/dist/ssr";
 import { waConsultorio } from "@/lib/consultorio";
 import { telefonoBonito, telefonoValido } from "@/lib/telefono";
+import { medir } from "@/lib/medir";
 import { formatFechaLarga, hoyDurango, sumarDias } from "@/app/agenda/lib";
 
 /**
  * El paciente aparta su valoración aquí mismo (Jesús, 2026-12-21; el formulario a la vista es idea de
  * gabrielaestrada.mx): 1) nombre y WhatsApp → /api/lead, sus datos quedan guardados aunque no termine;
  * 2) elige día y hora libres → /api/cita, entra a la agenda y le llega su aviso por WhatsApp.
- * En implantes y coronas no se pregunta qué busca, porque ya lo dice el anuncio. Nada se manda a Meta.
+ * En implantes y coronas no se pregunta qué busca, porque ya lo dice el anuncio. Cada paso se
+ * anota en Clarity (medir) para ver dónde se queda la gente; al apartar, Meta sólo recibe "CitaApartada", sin datos.
  */
 const ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
-const ETIQUETA = process.env.NEXT_PUBLIC_GOOGLE_ADS_FORMULARIO; // opcional: conversión "Formulario enviado"
+const ETIQUETA = process.env.NEXT_PUBLIC_GOOGLE_ADS_FORMULARIO || "g5H6CNPV09EdEJmDgqtF"; // conversión "Formulario enviado" (no es secreta)
 
 const OPCIONES = [
   ["general", "Una revisión"],
@@ -61,6 +63,7 @@ export default function Formulario({ tema, wa, tel }) {
   const eventId = useRef(null); // el mismo si reintenta
   const poner = (k) => (e) => {
     setError("");
+    medir("1 Empezo a llenar");
     setDatos((d) => ({ ...d, [k]: e.target.value }));
   };
 
@@ -75,8 +78,14 @@ export default function Formulario({ tema, wa, tel }) {
     e.preventDefault();
     if (ocupado) return;
     const nombre = datos.nombre.trim();
-    if (nombre.length < 2) return setError("Escriba su nombre, por favor.");
-    if (!telefonoValido(datos.whatsapp)) return setError("Revise su WhatsApp: deben ser 10 números.");
+    if (nombre.length < 2) {
+      medir("Falto el nombre");
+      return setError("Escriba su nombre, por favor.");
+    }
+    if (!telefonoValido(datos.whatsapp)) {
+      medir("WhatsApp mal escrito");
+      return setError("Revise su WhatsApp: deben ser 10 números.");
+    }
     setError("");
     setOcupado(true);
     eventId.current ||= crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -96,12 +105,15 @@ export default function Formulario({ tema, wa, tel }) {
       });
       if (!res.ok) throw new Error(`status_${res.status}`);
       if (ADS_ID && ETIQUETA) window.gtag?.("event", "conversion", { send_to: `${ADS_ID}/${ETIQUETA}` });
+      medir("2 Envio sus datos");
       const libres = await pedirDias();
+      if (!libres.length) medir("No habia horarios");
       setDias(libres);
       setFecha(libres[0]?.fecha || "");
       setPaso(libres.length ? "horas" : "gracias");
     } catch (err) {
       console.error("[valoracion] formulario", err);
+      medir("Fallo el envio");
       setError("No se pudo enviar. Intente otra vez o escríbanos por WhatsApp.");
     } finally {
       setOcupado(false);
@@ -119,7 +131,12 @@ export default function Formulario({ tema, wa, tel }) {
         body: JSON.stringify({ eventId: eventId.current, fecha, hora }),
       });
       const r = await res.json().catch(() => ({}));
-      if (r.ok) return setPaso("lista");
+      if (r.ok) {
+        medir("4 Aparto su cita");
+        window.fbq?.("trackCustom", "CitaApartada");
+        return setPaso("lista");
+      }
+      medir(r.error === "ocupado" ? "La hora se ocupo" : "No se pudo apartar");
       if (r.error !== "ocupado") return setPaso("gracias");
       const libres = await pedirDias();
       if (!libres.length) return setPaso("gracias");
@@ -179,7 +196,7 @@ export default function Formulario({ tema, wa, tel }) {
               <p className="text-[16px] font-semibold text-[#3d4654]">{titulo}</p>
               <div className="mt-1.5 grid grid-cols-4 gap-1.5">
                 {hs.map((h) => (
-                  <button key={h} type="button" aria-label={hora12(h)} aria-pressed={h === hora} onClick={() => { setHora(h); setError(""); }} className={`${opcion(h === hora)} !min-h-[46px] text-[18px]`}>
+                  <button key={h} type="button" aria-label={hora12(h)} aria-pressed={h === hora} onClick={() => { setHora(h); setError(""); medir("3 Eligio una hora"); }} className={`${opcion(h === hora)} !min-h-[46px] text-[18px]`}>
                     {hora12(h).slice(0, -3)}
                   </button>
                 ))}

@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Script from "next/script";
 
 /**
- * Mide en Google Ads los toques a los botones de WhatsApp (y de Llamar, si hay etiqueta).
+ * Mide en Google Ads los toques a los botones de WhatsApp y de Llamar.
  * - Sólo se usa en "/" y "/valoracion" (a donde llegan los anuncios). Nunca en /crm, /agenda ni en el formulario.
  * - Sin NEXT_PUBLIC_GOOGLE_ADS_ID no carga nada.
  * - No manda nombre, teléfono ni el texto del mensaje, y no arma públicos de remarketing.
@@ -13,7 +13,7 @@ import Script from "next/script";
  */
 const ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID; // AW-XXXXXXXXXX
 const ETIQUETA = process.env.NEXT_PUBLIC_GOOGLE_ADS_WHATSAPP; // etiqueta de la conversión
-const ETIQUETA_LLAMADA = process.env.NEXT_PUBLIC_GOOGLE_ADS_LLAMADA; // opcional: toques a "Llamar" 
+const ETIQUETA_LLAMADA = process.env.NEXT_PUBLIC_GOOGLE_ADS_LLAMADA || "vKitCNbV09EdEJmDgqtF"; // conversión "Clic a Llamar" (no es secreta)
 const CODIGO = "GA1";
 const CLAVE = "vino_de_google_ads";
 const TEXTO = "Hola, quiero agendar mi valoración con el Dr. Felipe Ramos";
