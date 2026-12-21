@@ -181,7 +181,7 @@ export default async function ValoracionPage({ searchParams }) {
         </div>
 
         {/* Sombra a la izquierda y abajo para que el texto se lea */}
-        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,#050506_26%,rgba(5,5,6,0.75)_40%,transparent_58%)] md:bg-[radial-gradient(ellipse_55%_60%_at_0%_100%,rgba(5,5,6,0.9),transparent),linear-gradient(to_top,#050506,transparent_45%)]" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,#050506,rgba(5,5,6,0.72)_24%,rgba(5,5,6,0.45)_40%,transparent_62%)] md:bg-[radial-gradient(ellipse_55%_60%_at_0%_100%,rgba(5,5,6,0.9),transparent),linear-gradient(to_top,#050506,transparent_45%)]" />
 
         {/* Palabra clave gigante detrás del doctor. Con dos palabras ("Implantes dentales") van en dos
             renglones; el tamaño también depende del alto para que los hombros no tapen el segundo. */}
