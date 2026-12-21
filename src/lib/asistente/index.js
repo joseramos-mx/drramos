@@ -364,7 +364,8 @@ export async function disponibilidad(admin, fecha, { duracion = SLOT_MIN, ignora
   return { fecha, dia: formatFechaLarga(fecha), horarios_libres: libres.length ? libres : "Sin horarios libres ese día" };
 }
 
-async function agendar(admin, pacienteChat, a) {
+/** Aparta una valoración de 30 min. La usan el asistente y la página (/api/cita, con `notas` propias). */
+export async function agendarValoracion(admin, pacienteChat, a) {
   // Cita para un familiar ("y otra para mi mamá, María López"): el nombre que dio no es el de la
   // ficha del chat → la cita va a la ficha de ESA persona (mismo número), no se encima en la de quien escribe
   let paciente = pacienteChat;
@@ -412,11 +413,11 @@ async function agendar(admin, pacienteChat, a) {
     fin: isoDesde(fecha, inicioMin + SLOT_MIN),
     tipo: "valoracion",
     estado: "agendada",
-    notas: `Agendada por el asistente por WhatsApp. Quiere mejorar: ${String(a.motivo).slice(0, 300)}`,
+    notas: a.notas || `Agendada por el asistente por WhatsApp. Quiere mejorar: ${String(a.motivo).slice(0, 300)}`,
   });
   if (error) return { error: "No se pudo guardar la cita. Pasa el caso a la Dra. Gaby." };
   await avisarSiAgendaMucho(admin);
-  return { ok: true, dia: formatFechaLarga(fecha), hora: formatHora(inicioMin), nombre: a.nombre_completo };
+  return { ok: true, dia: formatFechaLarga(fecha), hora: formatHora(inicioMin), nombre: a.nombre_completo, pacienteId: paciente.id };
 }
 
 /** No frena al asistente: si hoy ya agendó muchas, le avisa a la Dra. Gaby para que las revise. */
@@ -553,7 +554,7 @@ async function decidir(client, admin, { paciente, messages, contexto, puedeAgend
         r = await disponibilidad(admin, uso.input.fecha);
         if (r.dia) consultados.set(r.dia, new Set(Array.isArray(r.horarios_libres) ? r.horarios_libres : []));
       } else if (uso.name === "agendar_valoracion") {
-        r = await agendar(admin, paciente, uso.input);
+        r = await agendarValoracion(admin, paciente, uso.input);
         if (r.ok) agendada = r;
       } else if (hayAgenda) {
         r = { error: "Primero recibe el resultado de la agenda y después elige la respuesta." };

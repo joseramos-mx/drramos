@@ -5,7 +5,7 @@ import Formulario, { BarraFija } from "./formulario";
 import Implante from "./implante";
 import Profundidad from "./profundidad";
 import {
-  WhatsappLogoIcon,
+  CalendarCheckIcon,
   PhoneIcon,
   MapPinIcon,
   ClockIcon,
@@ -16,7 +16,7 @@ import {
   StarIcon,
   CreditCardIcon,
 } from "@phosphor-icons/react/dist/ssr";
-import { WHATSAPP_CONSULTORIO, waConsultorio } from "@/lib/consultorio";
+import { WHATSAPP_CONSULTORIO } from "@/lib/consultorio";
 
 /**
  * Página de los anuncios de Google. Cada grupo manda su tema:
@@ -75,25 +75,25 @@ const PASOS = [
   ["Ajuste en el momento", "El doctor revisa y afina cada detalle con usted."],
 ];
 
-function BotonAgendar({ wa, chico = false }) {
+function BotonAgendar({ chico = false }) {
   return (
     <a
-      href={waConsultorio(wa)}
+      href="#agendar"
       className={`inline-flex items-center justify-center gap-2.5 whitespace-nowrap bg-[#173f85] font-semibold text-white transition-colors duration-300 hover:bg-[#1f4f9f] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${
         chico ? "min-h-[46px] px-5 text-[16px]" : "min-h-[64px] px-7 text-[20px]"
       }`}
     >
-      <WhatsappLogoIcon size={chico ? 20 : 25} weight="bold" aria-hidden />
+      <CalendarCheckIcon size={chico ? 20 : 25} weight="bold" aria-hidden />
       Agendar mi valoración
     </a>
   );
 }
 
 /** Botón y facilidad de pago como una sola pieza, del mismo tamaño (Jesús: el pago es la barrera principal). */
-function AgendarConPagos({ wa }) {
+function AgendarConPagos() {
   return (
     <div className="inline-grid w-full max-w-[380px] border border-[#173f85]">
-      <BotonAgendar wa={wa} />
+      <BotonAgendar />
       <div className="hidden min-h-[64px] items-center justify-center gap-3 bg-[#0b1426]/90 md:flex px-5 py-2.5 text-left">
         <CreditCardIcon size={32} weight="duotone" className={`shrink-0 ${ORO}`} aria-hidden />
         <p className="leading-tight">
@@ -152,13 +152,13 @@ export default async function ValoracionPage({ searchParams }) {
               <PhoneIcon size={18} weight="bold" aria-hidden />
               {TEL_TEXTO}
             </a>
-            <BotonAgendar wa={tema.wa} chico />
+            <BotonAgendar chico />
           </div>
         </div>
       </header>
 
       {/* ── 1. Portada: el doctor al centro, su trabajo alrededor ── */}
-      <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-[286px] md:pt-[420px] lg:min-h-[max(100svh,700px)] lg:pt-[68px]">
+      <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-[330px] md:pt-[440px] lg:min-h-[max(100svh,700px)] lg:pt-[68px]">
         <Profundidad forzar={ver} />
         {/* Fondo tenue: humo con el trabajo del doctor apenas asomado. La intensidad se ajusta con la opacidad. */}
         <div aria-hidden className="absolute inset-0 -z-20 overflow-hidden">
@@ -211,13 +211,14 @@ export default async function ValoracionPage({ searchParams }) {
         {/* Texto y botón */}
         <div className="relative mx-auto mt-auto grid w-full max-w-[1320px] grid-cols-1 items-end gap-5 px-4 pb-10 md:px-10 lg:grid-cols-[minmax(0,400px)_1fr_minmax(0,380px)] lg:gap-6 lg:pb-14">
           <div className="min-w-0 text-center lg:text-left">
-            <h1 className="text-balance text-[clamp(31px,3.6vw,46px)] font-bold leading-[1.05] tracking-[-0.02em] text-white">
+            {/* En celular el título ya es la palabra gigante: aquí sólo una línea, para no repetirlo */}
+            <h1 className="sr-only text-balance text-[clamp(31px,3.6vw,46px)] font-bold leading-[1.05] tracking-[-0.02em] text-white lg:not-sr-only">
               {tema.titulo}
             </h1>
             <p className="mt-3 hidden text-[19px] font-medium leading-[1.5] text-white/90 lg:block">
               Con el <span className="font-bold text-white">Dr. Felipe Ramos</span>. Más de 30 años diseñando y fabricando dientes aquí mismo.
             </p>
-            <p className="mt-1.5 text-[17px] font-medium leading-snug text-white/90 lg:hidden">30+ años de experiencia · 5.0 en Google</p>
+            <p className="text-[19px] font-semibold leading-snug text-white lg:hidden">En Durango · 30+ años · 5.0 en Google</p>
             <ul className="mt-7 hidden gap-6 lg:flex">
               {[
                 ["5.0", "en Google"],
@@ -268,7 +269,7 @@ export default async function ValoracionPage({ searchParams }) {
               <p className="text-balance text-[30px] font-bold leading-tight text-white md:text-[40px]">{CASOS.h.titulo}</p>
               <p className="mt-3 text-[19px] leading-[1.5] text-white/85">{CASOS.h.texto}</p>
               <div className="mt-8 flex justify-center md:justify-start">
-                <AgendarConPagos wa={tema.wa} />
+                <AgendarConPagos />
               </div>
             </figcaption>
           </figure>
@@ -288,7 +289,7 @@ export default async function ValoracionPage({ searchParams }) {
           </ol>
 
           <div className="mt-14 flex justify-center">
-            <AgendarConPagos wa={tema.wa} />
+            <AgendarConPagos />
           </div>
         </div>
       </section>
@@ -308,7 +309,7 @@ export default async function ValoracionPage({ searchParams }) {
                 En su valoración, el doctor le dice si es candidato.
               </p>
               <div className="mt-8 hidden lg:block">
-                <AgendarConPagos wa={tema.wa} />
+                <AgendarConPagos />
               </div>
             </div>
             <div className="min-w-0">
@@ -423,10 +424,10 @@ export default async function ValoracionPage({ searchParams }) {
           </p>
         </div>
         <a
-          href={waConsultorio(tema.wa)}
+          href="#agendar"
           className="flex min-h-[64px] items-center justify-center gap-2 whitespace-nowrap bg-[#173f85] px-1 text-[18px] font-semibold text-white"
         >
-          <WhatsappLogoIcon size={24} weight="bold" aria-hidden />
+          <CalendarCheckIcon size={24} weight="bold" aria-hidden />
           Agendar mi valoración
         </a>
         <a href={TEL} aria-label={`Llamar al ${TEL_TEXTO}`} className="flex min-h-[64px] items-center justify-center gap-2 px-5 text-[18px] font-medium text-white">

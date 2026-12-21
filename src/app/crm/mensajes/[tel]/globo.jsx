@@ -104,7 +104,9 @@ function TarjetaFormulario({ m, telefono }) {
         </p>
         <p className="mt-1 whitespace-pre-line text-[17px] leading-snug text-[#1c1a17]">{m.texto}</p>
         <p className="mt-2 text-[14px] leading-snug text-[#7a7368]">
-          Todavía no le ha escrito por WhatsApp. Puede llamarle, o escribirle con una plantilla (por ejemplo, la invitación a su valoración).
+          {/Apartó su cita/.test(m.texto || "")
+            ? "Ya quedó en la agenda y se le mandó el aviso por WhatsApp."
+            : "Todavía no le ha escrito por WhatsApp. Puede llamarle, o escribirle con una plantilla (por ejemplo, la invitación a su valoración)."}
         </p>
         <a
           href={`tel:+${telefono}`}

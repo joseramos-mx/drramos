@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import { CheckCircleIcon, CreditCardIcon, PhoneIcon, WhatsappLogoIcon } from "@phosphor-icons/react/dist/ssr";
+import { CalendarCheckIcon, CheckCircleIcon, CreditCardIcon, PhoneIcon, WhatsappLogoIcon } from "@phosphor-icons/react/dist/ssr";
 import { waConsultorio } from "@/lib/consultorio";
 import { telefonoBonito, telefonoValido } from "@/lib/telefono";
+import { formatFechaLarga, hoyDurango, sumarDias } from "@/app/agenda/lib";
 
 /**
- * Formulario a la vista desde que abre la página (Jesús, 2026-12-21; idea de gabrielaestrada.mx):
- * quien llega buscando cita sólo deja nombre y WhatsApp. En implantes y coronas no se pregunta qué
- * busca, porque ya lo dice el anuncio. Va a /api/lead → Leads y Mensajes. No manda nada a Meta.
+ * El paciente aparta su valoración aquí mismo (Jesús, 2026-12-21; el formulario a la vista es idea de
+ * gabrielaestrada.mx): 1) nombre y WhatsApp → /api/lead, sus datos quedan guardados aunque no termine;
+ * 2) elige día y hora libres → /api/cita, entra a la agenda y le llega su aviso por WhatsApp.
+ * En implantes y coronas no se pregunta qué busca, porque ya lo dice el anuncio. Nada se manda a Meta.
  */
 const ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
 const ETIQUETA = process.env.NEXT_PUBLIC_GOOGLE_ADS_FORMULARIO; // opcional: conversión "Formulario enviado"
@@ -19,30 +21,64 @@ const OPCIONES = [
   ["estetica", "Mejorar mi sonrisa"],
 ];
 
-const CAMPO =
-  "block bg-white px-4 pb-1.5 pt-2 text-left ring-inset focus-within:ring-[3px] focus-within:ring-[#5b8be0]";
+const CAMPO = "block px-4 pb-1.5 pt-2 text-left focus-within:bg-[#e9f0fc]";
 const ETIQUETA_CAMPO = "block text-[15px] font-semibold leading-tight text-[#3d4654]";
 const ENTRADA = "block h-[32px] w-full bg-transparent text-[20px] font-medium text-[#0b0d12] outline-none";
+const BOTON =
+  "min-h-[62px] w-full bg-[#173f85] px-4 text-[20px] font-semibold leading-tight text-white transition-colors duration-300 hover:bg-[#1f4f9f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:bg-[#c9ced8] disabled:text-[#5a6270]";
+
+const minutos = (h) => Number(h.split(":")[0]) * 60 + Number(h.split(":")[1]);
+/** "16:30" → "4:30 pm" */
+const hora12 = (h) => `${((Number(h.split(":")[0]) + 11) % 12) + 1}:${h.split(":")[1]} ${minutos(h) < 720 ? "am" : "pm"}`;
+
+function diaCorto(fecha) {
+  const hoy = hoyDurango();
+  const d = new Date(`${fecha}T12:00:00Z`);
+  const f = (o) => d.toLocaleDateString("es-MX", { ...o, timeZone: "UTC" }).replace(".", "");
+  const arriba = fecha === hoy ? "Hoy" : fecha === sumarDias(hoy, 1) ? "Mañana" : f({ weekday: "long" });
+  return [arriba.charAt(0).toUpperCase() + arriba.slice(1), `${d.getUTCDate()} ${f({ month: "short" })}`];
+}
+
+async function pedirDias() {
+  try {
+    const res = await fetch("/api/cita", { cache: "no-store" });
+    return (await res.json()).dias || [];
+  } catch {
+    return [];
+  }
+}
 
 export default function Formulario({ tema, wa, tel }) {
   const id = useId();
-  const [estado, setEstado] = useState("listo"); // listo | enviando | enviado
+  const caja = useRef(null);
+  const [paso, setPaso] = useState("datos"); // datos | horas | lista (cita apartada) | gracias (le escribimos)
+  const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
   const [datos, setDatos] = useState({ nombre: "", whatsapp: "", busca: tema, sitio: "" });
+  const [dias, setDias] = useState([]);
+  const [fecha, setFecha] = useState("");
+  const [hora, setHora] = useState("");
   const eventId = useRef(null); // el mismo si reintenta
   const poner = (k) => (e) => {
     setError("");
     setDatos((d) => ({ ...d, [k]: e.target.value }));
   };
 
-  async function enviar(e) {
+  // Al cambiar de paso, que lo nuevo quede a la vista
+  useEffect(() => {
+    if (paso === "datos") return;
+    const y = caja.current?.getBoundingClientRect().top;
+    if (y < 80 || y > window.innerHeight * 0.45) window.scrollBy({ top: y - 90, behavior: "smooth" });
+  }, [paso]);
+
+  async function enviarDatos(e) {
     e.preventDefault();
-    if (estado !== "listo") return;
+    if (ocupado) return;
     const nombre = datos.nombre.trim();
     if (nombre.length < 2) return setError("Escriba su nombre, por favor.");
     if (!telefonoValido(datos.whatsapp)) return setError("Revise su WhatsApp: deben ser 10 números.");
     setError("");
-    setEstado("enviando");
+    setOcupado(true);
     eventId.current ||= crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     try {
       const res = await fetch("/api/lead", {
@@ -60,54 +96,142 @@ export default function Formulario({ tema, wa, tel }) {
       });
       if (!res.ok) throw new Error(`status_${res.status}`);
       if (ADS_ID && ETIQUETA) window.gtag?.("event", "conversion", { send_to: `${ADS_ID}/${ETIQUETA}` });
-      setEstado("enviado");
+      const libres = await pedirDias();
+      setDias(libres);
+      setFecha(libres[0]?.fecha || "");
+      setPaso(libres.length ? "horas" : "gracias");
     } catch (err) {
       console.error("[valoracion] formulario", err);
-      setEstado("listo");
       setError("No se pudo enviar. Intente otra vez o escríbanos por WhatsApp.");
+    } finally {
+      setOcupado(false);
     }
   }
 
-  const pagos = (
-    <div className="flex items-center justify-center gap-3 border-t border-white/10 px-4 py-2.5 text-left leading-tight">
-      <CreditCardIcon size={30} weight="duotone" className="shrink-0 text-[#e0ab4a]" aria-hidden />
-      <p>
-        <span className="block text-[19px] font-bold text-[#e0ab4a]">6 meses sin intereses</span>
-        <span className="block text-[15px] font-medium text-white/90">con tarjetas participantes</span>
-      </p>
-    </div>
-  );
-  const marco = "w-full border border-white/20 bg-[#08090c]/90";
+  async function apartar() {
+    if (ocupado || !hora) return;
+    setError("");
+    setOcupado(true);
+    try {
+      const res = await fetch("/api/cita", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eventId: eventId.current, fecha, hora }),
+      });
+      const r = await res.json().catch(() => ({}));
+      if (r.ok) return setPaso("lista");
+      if (r.error !== "ocupado") return setPaso("gracias");
+      const libres = await pedirDias();
+      if (!libres.length) return setPaso("gracias");
+      setDias(libres);
+      if (!libres.some((d) => d.fecha === fecha)) setFecha(libres[0].fecha);
+      setHora("");
+      setError("Esa hora se acaba de ocupar. Elija otra, por favor.");
+    } catch {
+      setError("No hay conexión. Intente otra vez.");
+    } finally {
+      setOcupado(false);
+    }
+  }
 
-  if (estado === "enviado") {
+  const aviso = error && (
+    <p role="alert" className="px-4 py-2.5 text-center text-[17px] font-semibold leading-snug text-[#b3261e]">{error}</p>
+  );
+  const nombre = datos.nombre.trim().split(/\s+/)[0];
+
+  if (paso === "horas") {
+    const horas = dias.find((d) => d.fecha === fecha)?.horas || [];
+    const grupos = [
+      ["En la mañana", horas.filter((h) => minutos(h) < 840)],
+      ["En la tarde", horas.filter((h) => minutos(h) >= 840)],
+    ].filter(([, hs]) => hs.length);
+    const opcion = (activa) =>
+      `min-h-[50px] border text-center font-semibold leading-tight transition-colors ${
+        activa ? "border-[#173f85] bg-[#173f85] text-white" : "border-[#c5cbd6] bg-white text-[#0b0d12] hover:border-[#173f85]"
+      }`;
     return (
-      <div className={marco} role="status" data-clarity-mask="true">
-        <div className="px-5 py-7 text-center">
-          <CheckCircleIcon size={52} weight="duotone" className="mx-auto text-[#e0ab4a]" aria-hidden />
-          <p className="mt-3 text-balance text-[26px] font-bold leading-tight text-white">
-            Gracias, {datos.nombre.trim().split(/\s+/)[0]}. Ya tenemos sus datos.
-          </p>
-          <p className="mt-3 text-[18px] leading-[1.5] text-white/90">
-            Le escribimos al {telefonoBonito(datos.whatsapp)} para acordar el día y la hora. Atendemos de lunes a viernes de 10 a 2 y
-            de 4 a 8, y sábado de 10 a 2.
-          </p>
-          <a
-            href={waConsultorio(wa)}
-            className="mt-5 inline-flex min-h-[56px] items-center justify-center gap-2.5 border-2 border-white/70 px-6 text-[18px] font-semibold text-white hover:bg-white/10"
-          >
-            <WhatsappLogoIcon size={24} weight="bold" aria-hidden />
-            Prefiero escribirles ya
-          </a>
+      <div ref={caja} className="w-full scroll-mt-24 bg-white text-[#0b0d12]" role="group" aria-label="Elija el día y la hora">
+        <div className="px-4 pb-4 pt-4">
+          <p className="text-center text-[23px] font-bold leading-tight">¿Cuándo le queda mejor?</p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {dias.map((d) => {
+              const [a, b] = diaCorto(d.fecha);
+              return (
+                <button
+                  key={d.fecha}
+                  type="button"
+                  aria-pressed={d.fecha === fecha}
+                  onClick={() => {
+                    setFecha(d.fecha);
+                    setHora("");
+                    setError("");
+                  }}
+                  className={`${opcion(d.fecha === fecha)} py-1.5`}
+                >
+                  <span className="block text-[17px]">{a}</span>
+                  <span className="block text-[15px] font-medium">{b}</span>
+                </button>
+              );
+            })}
+          </div>
+          {grupos.map(([titulo, hs]) => (
+            <div key={titulo} className="mt-3.5">
+              <p className="text-[16px] font-semibold text-[#3d4654]">{titulo}</p>
+              <div className="mt-1.5 grid grid-cols-4 gap-1.5">
+                {hs.map((h) => (
+                  <button key={h} type="button" aria-label={hora12(h)} aria-pressed={h === hora} onClick={() => { setHora(h); setError(""); }} className={`${opcion(h === hora)} !min-h-[46px] text-[18px]`}>
+                    {hora12(h).slice(0, -3)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
-        {pagos}
+        {aviso}
+        <button type="button" onClick={apartar} disabled={!hora || ocupado} className={BOTON}>
+          {ocupado ? "Apartando…" : hora ? `Apartar ${diaCorto(fecha).join(" ").toLowerCase()}, ${hora12(hora)}` : "Elija una hora"}
+        </button>
+      </div>
+    );
+  }
+
+  if (paso === "lista" || paso === "gracias") {
+    const lista = paso === "lista";
+    const Icono = lista ? CalendarCheckIcon : CheckCircleIcon;
+    return (
+      <div ref={caja} className="w-full scroll-mt-24 bg-white px-5 py-7 text-center text-[#0b0d12]" role="status" data-clarity-mask="true">
+        <Icono size={54} weight="duotone" className="mx-auto text-[#173f85]" aria-hidden />
+        <p className="mt-2 text-balance text-[26px] font-bold leading-tight">
+          {lista ? `Listo, ${nombre}. Su cita quedó apartada.` : `Gracias, ${nombre}. Ya tenemos sus datos.`}
+        </p>
+        {lista ? (
+          <>
+            <p className="mt-3 text-[22px] font-bold leading-snug text-[#173f85]">
+              <span className="inline-block first-letter:uppercase">{formatFechaLarga(fecha)}</span>
+              <br />
+              {hora12(hora)}
+            </p>
+            <p className="mt-3 text-[18px] leading-[1.45] text-[#3d4654]">
+              Prol. Gómez Palacio 501 Pte., Zona Centro, Durango. Le mandamos los datos por WhatsApp al {telefonoBonito(datos.whatsapp)}.
+            </p>
+          </>
+        ) : (
+          <p className="mt-3 text-[18px] leading-[1.45] text-[#3d4654]">
+            Le escribimos al {telefonoBonito(datos.whatsapp)} para acordar el día y la hora de su cita.
+          </p>
+        )}
+        <a href={waConsultorio(wa)} className="mt-4 inline-flex min-h-[48px] items-center justify-center gap-2 text-[18px] font-semibold text-[#173f85] underline underline-offset-4">
+          <WhatsappLogoIcon size={22} weight="bold" aria-hidden />
+          ¿Alguna duda? Escríbanos
+        </a>
       </div>
     );
   }
 
   return (
-    <div className={marco}>
-      <form onSubmit={enviar} noValidate data-clarity-mask="true" className="grid gap-2.5 p-4 md:p-5">
-        <p className="text-center text-[21px] font-bold leading-tight text-white md:text-[24px]">Agende su valoración</p>
+    <div ref={caja} className="w-full">
+      {/* Una sola pieza blanca: los campos pegados al botón, sin cuadros alrededor */}
+      <form onSubmit={enviarDatos} noValidate data-clarity-mask="true" className="divide-y divide-[#d5dae3] bg-white">
         <label className={CAMPO} htmlFor={`${id}n`}>
           <span className={ETIQUETA_CAMPO}>Nombre</span>
           <input id={`${id}n`} name="name" autoComplete="name" maxLength={100} value={datos.nombre} onChange={poner("nombre")} className={ENTRADA} />
@@ -128,30 +252,30 @@ export default function Formulario({ tema, wa, tel }) {
         )}
         {/* Trampa para robots: una persona no lo ve ni lo llena */}
         <input type="text" name="sitio" tabIndex={-1} autoComplete="off" aria-hidden value={datos.sitio} onChange={poner("sitio")} className="absolute -left-[9999px] h-px w-px" />
-        {error && (
-          <p role="alert" className="text-center text-[17px] font-semibold leading-snug text-[#ffb4a8]">{error}</p>
-        )}
-        <button
-          type="submit"
-          disabled={estado === "enviando"}
-          className="min-h-[60px] bg-[#173f85] px-4 text-[20px] font-semibold text-white transition-colors duration-300 hover:bg-[#1f4f9f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-70"
-        >
-          {estado === "enviando" ? "Enviando…" : "Agendar mi valoración"}
+        {aviso}
+        <button type="submit" disabled={ocupado} className={BOTON}>
+          {ocupado ? "Buscando horarios…" : "Agendar mi valoración"}
         </button>
-        <p className="text-center text-[14px] leading-snug text-white/75">
-          Al enviar acepta el{" "}
-          <a href="/privacidad" target="_blank" rel="noopener" className="underline underline-offset-2">aviso de privacidad</a> y que le escribamos.
-        </p>
       </form>
-      {pagos}
-      <div className="grid grid-cols-2 border-t border-white/10 text-[17px] font-medium text-white">
-        <a href={waConsultorio(wa)} className="flex min-h-[52px] items-center justify-center gap-2 hover:bg-white/10">
+      <p className="mt-4 flex items-center justify-center gap-2.5 text-left leading-tight">
+        <CreditCardIcon size={30} weight="duotone" className="shrink-0 text-[#e0ab4a]" aria-hidden />
+        <span>
+          <span className="block text-[19px] font-bold text-[#e0ab4a]">6 meses sin intereses</span>
+          <span className="block text-[15px] font-medium text-white/90">con tarjetas participantes</span>
+        </span>
+      </p>
+      <p className="mt-2 flex justify-center gap-8 text-[17px] font-medium text-white">
+        <a href={waConsultorio(wa)} className="inline-flex min-h-[46px] items-center gap-2 hover:underline">
           <WhatsappLogoIcon size={21} weight="bold" aria-hidden /> WhatsApp
         </a>
-        <a href={tel} className="flex min-h-[52px] items-center justify-center gap-2 border-l border-white/10 hover:bg-white/10">
+        <a href={tel} className="inline-flex min-h-[46px] items-center gap-2 hover:underline">
           <PhoneIcon size={21} weight="bold" aria-hidden /> Llamar
         </a>
-      </div>
+      </p>
+      <p className="mt-1 text-balance text-center text-[14px] leading-snug text-white/70">
+        Al agendar acepta el{" "}
+        <a href="/privacidad" target="_blank" rel="noopener" className="underline underline-offset-2">aviso de privacidad</a> y que le escribamos.
+      </p>
     </div>
   );
 }
@@ -168,7 +292,6 @@ export function BarraFija({ children }) {
       },
       { rootMargin: "-68px 0px -20% 0px" }
     );
-    // Se observa el contenedor: el formulario cambia por el "Gracias" al enviarse
     document.querySelectorAll("[data-agendar]").forEach((f) => ojo.observe(f));
     return () => ojo.disconnect();
   }, []);

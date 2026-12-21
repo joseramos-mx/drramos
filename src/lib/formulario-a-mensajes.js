@@ -26,7 +26,7 @@ const TRACK = {
 };
 
 /** Si llenó el formulario viniendo de un anuncio de Google (la dirección trae gclid), su fuente es GA1. */
-async function fuenteDeGoogle(admin, lead) {
+export async function fuenteDeGoogle(admin, lead) {
   if (!/[?&](gclid|gbraid|wbraid)=/.test(String(lead.referer || ""))) return null;
   const { data } = await admin.from("fuentes").select("id, canal").eq("codigo", "GA1").maybeSingle();
   return data || null;
