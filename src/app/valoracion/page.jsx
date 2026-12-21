@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import AntesDespues from "./antes-despues";
 import Profundidad from "./profundidad";
 import {
   WhatsappLogoIcon,
@@ -57,10 +58,13 @@ const LOGROS = [
   { Icon: MicrophoneStageIcon, titulo: "Conferencista", texto: "en México y en el extranjero" },
 ];
 
-// Fotos reales con su encía fundida al negro (sin IA): creativos/landing-valoracion/recortar_trabajos.py
-const TRABAJOS = [
-  { src: "/valoracion/trabajo-carillas.webp", alto: 712, titulo: "Carillas de porcelana", texto: "Con el brillo y la textura de un diente natural.", alt: "Carillas de porcelana hechas por el Dr. Felipe Ramos" },
-];
+// Casos reales, pareja confirmada por Jesús (2026-12-21). El doctor debe confirmar qué se hizo en cada uno.
+const CASOS = {
+  b: { ancho: 1200, alto: 546, titulo: "Dientes desgastados y separados", texto: "Carillas de porcelana para recuperar forma, tamaño y color." },
+  d: { ancho: 1200, alto: 546, titulo: "Dientes manchados y disparejos", texto: "Diseño de sonrisa: primero en la computadora, después en su boca." },
+  e: { ancho: 1100, alto: 500, titulo: "Coronas viejas y un hueco", texto: "Dientes nuevos, parejos y del mismo color." },
+  h: { ancho: 600, alto: 900, titulo: "Una sonrisa pensada para su cara", texto: "Carillas dentales diseñadas a la medida de la paciente: forma, tamaño y color." },
+};
 
 const PASOS = [
   ["Escaneo 3D", "Una copia exacta de sus dientes, sin pastas."],
@@ -123,9 +127,19 @@ function Titulo({ children, className = "" }) {
   );
 }
 
+function Pie({ titulo, texto, grande = false }) {
+  return (
+    <figcaption className="mt-5 text-center md:text-left">
+      <p className={`font-bold leading-tight text-white ${grande ? "text-[28px] md:text-[34px]" : "text-[25px]"}`}>{titulo}</p>
+      <p className="mt-1 text-[19px] leading-[1.5] text-white/85">{texto}</p>
+    </figcaption>
+  );
+}
+
 export default async function ValoracionPage({ searchParams }) {
   const sp = (await searchParams) || {};
   const tema = TEMAS[sp.tema] || TEMAS.general;
+  const principal = sp.tema === "coronas" ? "e" : "b"; // el caso grande va con lo que buscó
   const ver = sp.mov === "1"; // sólo para revisar la animación en equipos con "reducir movimiento"
 
   return (
@@ -233,44 +247,40 @@ export default async function ValoracionPage({ searchParams }) {
         </div>
       </section>
 
-      {/* ── 2. Trabajos reales del doctor, recortados y flotando sobre la página ── */}
-      <section id="trabajo" className="relative isolate scroll-mt-20 overflow-hidden px-5 py-20 md:px-10 md:py-28">
-        {/* Desfase al bajar, sólo con CSS: no pesa y los navegadores viejos simplemente no lo hacen */}
-        <style>{`
-          @keyframes flotar { from { transform: translate3d(0, var(--sube, 50px), 0) } to { transform: translate3d(0, calc(var(--sube, 50px) * -1), 0) } }
-          @supports (animation-timeline: view()) {
-            @media (min-width: 768px) and (prefers-reduced-motion: no-preference) { .flota { animation: flotar linear both; animation-timeline: view() } }
-            ${ver ? ".flota { animation: flotar linear both !important; animation-duration: auto !important; animation-timeline: view() !important }" : ""}
-          }
-        `}</style>
+      {/* ── 2. Casos reales: antes y después que se desliza ── */}
+      <section id="trabajo" className="relative scroll-mt-20 px-5 py-20 md:px-10 md:py-28">
         <div className="mx-auto max-w-[1200px]">
-          <Etiqueta className="text-center">Trabajos del doctor</Etiqueta>
-          <Titulo className="mt-3 text-center">Así se ve su trabajo</Titulo>
+          <Etiqueta className="text-center">Casos reales del doctor</Etiqueta>
+          <Titulo className="mt-3 text-center">Mire el cambio</Titulo>
+          <p className="mt-3 text-center text-[19px] text-white/85">Deslice cada foto para ver el antes y el después.</p>
 
-          {/* Pieza principal */}
-          <figure className="relative mt-14 md:mt-10">
-            <div className="flota -mx-3 md:mx-auto md:max-w-[1060px]">
-              <Image src="/valoracion/trabajo-diseno.webp" alt="Diseño de sonrisa hecho por el Dr. Felipe Ramos" width={1400} height={449} sizes="(min-width: 768px) 1060px, 100vw" className="h-auto w-full" />
-            </div>
-            <figcaption className="mt-6 text-center md:mt-12">
-              <p className="text-[28px] font-bold text-white md:text-[34px]">Diseño de sonrisa</p>
-              <p className="mt-1 text-[19px] text-white/85">Forma, tamaño y color pensados para su cara.</p>
-            </figcaption>
+          <figure className="mx-auto mt-10 max-w-[1000px]">
+            <AntesDespues caso={principal} {...CASOS[principal]} sizes="(min-width: 1080px) 1000px, 100vw" />
+            <Pie {...CASOS[principal]} grande />
           </figure>
 
-          {/* Más piezas, alternadas */}
-          {TRABAJOS.map(({ src, alto, titulo, texto, alt }, i) => (
-            <figure key={src} className="relative mt-20 grid grid-cols-1 items-center gap-8 md:mt-32 md:grid-cols-12 md:gap-14">
-              <div className={`flota relative min-w-0 md:col-span-8 ${i % 2 ? "md:order-2 md:-mr-8" : "md:-ml-8"}`} style={{ "--sube": "36px" }}>
-                <Image src={src} alt={alt} width={1400} height={alto} sizes="(min-width: 768px) 800px, 100vw" className="h-auto w-full" />
+          <div className="mt-14 grid grid-cols-1 gap-x-8 gap-y-12 md:mt-20 md:grid-cols-2">
+            {["b", "d", "e"].filter((c) => c !== principal).map((c) => (
+              <figure key={c} className="min-w-0">
+                <AntesDespues caso={c} {...CASOS[c]} sizes="(min-width: 768px) 580px, 100vw" />
+                <Pie {...CASOS[c]} />
+              </figure>
+            ))}
+          </div>
+
+          <figure className="mx-auto mt-14 grid max-w-[1000px] grid-cols-1 items-center gap-8 md:mt-20 md:grid-cols-[minmax(0,420px)_1fr] md:gap-16">
+            <div className="mx-auto w-full max-w-[420px]">
+              <AntesDespues caso="h" {...CASOS.h} sizes="420px" />
+            </div>
+            <figcaption className="min-w-0 text-center md:text-left">
+              <p className="text-balance text-[30px] font-bold leading-tight text-white md:text-[40px]">{CASOS.h.titulo}</p>
+              <p className="mt-3 text-[19px] leading-[1.5] text-white/85">{CASOS.h.texto}</p>
+              <div className="mt-8 flex justify-center md:justify-start">
+                <AgendarConPagos wa={tema.wa} />
               </div>
-              <figcaption className="min-w-0 text-center md:col-span-4 md:text-left">
-                <p className="text-[28px] font-bold leading-tight text-white md:text-[34px]">{titulo}</p>
-                <p className="mt-2 text-[19px] leading-[1.5] text-white/85">{texto}</p>
-              </figcaption>
-            </figure>
-          ))}
-          <p className="mt-12 text-center text-[16px] text-white/70">Trabajos reales del Dr. Felipe Ramos. Cada caso es distinto.</p>
+            </figcaption>
+          </figure>
+          <p className="mt-12 text-center text-[16px] text-white/70">Pacientes reales del Dr. Felipe Ramos. Cada caso es distinto y el resultado depende de su valoración.</p>
 
           {/* Cómo se hace: cuatro pasos, sin fotos */}
           <ol className="mt-20 grid grid-cols-1 gap-x-8 gap-y-7 border-t border-white/10 pt-12 sm:grid-cols-2 lg:grid-cols-4">
