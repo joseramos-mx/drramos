@@ -66,12 +66,13 @@ export default function GoogleAds() {
   if (!ADS_ID) return null;
   return (
     <>
+      {/* La fila de eventos existe desde el principio; el archivo pesado se baja cuando la página ya cargó */}
       <Script id="google-ads-init" strategy="afterInteractive">
         {`window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){dataLayer.push(arguments);};
 gtag('js',new Date());gtag('set','allow_ad_personalization_signals',false);
 gtag('config','${ADS_ID}',{allow_enhanced_conversions:false});`}
       </Script>
-      <Script src={`https://www.googletagmanager.com/gtag/js?id=${ADS_ID}`} strategy="afterInteractive" />
+      <Script src={`https://www.googletagmanager.com/gtag/js?id=${ADS_ID}`} strategy="lazyOnload" />
     </>
   );
 }

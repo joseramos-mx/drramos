@@ -50,9 +50,13 @@ async function pedirDias() {
   }
 }
 
+/** Lo que de verdad está escrito en el formulario (con señal lenta se puede llenar antes de que la página esté lista). */
+const leer = (f) => ({ nombre: f.elements.namedItem("name").value, whatsapp: f.elements.namedItem("tel").value, busca: f.elements.namedItem("busca")?.value, sitio: f.elements.namedItem("sitio").value });
+
 export default function Formulario({ tema, wa, tel }) {
   const id = useId();
   const caja = useRef(null);
+  const formulario = useRef(null);
   const [paso, setPaso] = useState("datos"); // datos | horas | lista (cita apartada) | gracias (le escribimos)
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
@@ -67,6 +71,20 @@ export default function Formulario({ tema, wa, tel }) {
     setDatos((d) => ({ ...d, [k]: e.target.value }));
   };
 
+  // Lo escrito (o el toque a "Agendar") antes de que la página estuviera lista no se pierde. Ver ESPERA en page.jsx.
+  useEffect(() => {
+    const f = formulario.current;
+    if (!f) return;
+    const v = leer(f);
+    if (v.nombre || v.whatsapp) setDatos((d) => ({ ...d, ...v, busca: v.busca || d.busca }));
+    window.__valoracionLista = true;
+    if (window.__valoracionToque === f) {
+      window.__valoracionToque = null;
+      f.removeAttribute("aria-busy");
+      f.requestSubmit();
+    }
+  }, []);
+
   // Al cambiar de paso, que lo nuevo quede a la vista
   useEffect(() => {
     if (paso === "datos") return;
@@ -77,12 +95,13 @@ export default function Formulario({ tema, wa, tel }) {
   async function enviarDatos(e) {
     e.preventDefault();
     if (ocupado) return;
-    const nombre = datos.nombre.trim();
+    const escrito = leer(e.currentTarget);
+    const nombre = escrito.nombre.trim();
     if (nombre.length < 2) {
       medir("Falto el nombre");
       return setError("Escriba su nombre, por favor.");
     }
-    if (!telefonoValido(datos.whatsapp)) {
+    if (!telefonoValido(escrito.whatsapp)) {
       medir("WhatsApp mal escrito");
       return setError("Revise su WhatsApp: deben ser 10 números.");
     }
@@ -96,11 +115,11 @@ export default function Formulario({ tema, wa, tel }) {
         body: JSON.stringify({
           eventId: eventId.current,
           evento: "Valoracion",
-          track: datos.busca,
+          track: escrito.busca || datos.busca,
           nombre,
-          whatsapp: datos.whatsapp.trim(),
+          whatsapp: escrito.whatsapp.trim(),
           answers: {},
-          sitio: datos.sitio,
+          sitio: escrito.sitio,
         }),
       });
       if (!res.ok) throw new Error(`status_${res.status}`);
@@ -248,7 +267,7 @@ export default function Formulario({ tema, wa, tel }) {
   return (
     <div ref={caja} className="w-full">
       {/* Una sola pieza blanca: los campos pegados al botón, sin cuadros alrededor */}
-      <form onSubmit={enviarDatos} noValidate data-clarity-mask="true" className="divide-y divide-[#d5dae3] bg-white">
+      <form ref={formulario} onSubmit={enviarDatos} method="post" noValidate data-clarity-mask="true" className="divide-y divide-[#d5dae3] bg-white aria-busy:animate-pulse">
         <label className={CAMPO} htmlFor={`${id}n`}>
           <span className={ETIQUETA_CAMPO}>Nombre</span>
           <input id={`${id}n`} name="name" autoComplete="name" maxLength={100} value={datos.nombre} onChange={poner("nombre")} className={ENTRADA} />
@@ -260,7 +279,7 @@ export default function Formulario({ tema, wa, tel }) {
         {tema === "general" && (
           <label className={CAMPO} htmlFor={`${id}b`}>
             <span className={ETIQUETA_CAMPO}>¿Qué necesita?</span>
-            <select id={`${id}b`} value={datos.busca} onChange={poner("busca")} className={`${ENTRADA} -ml-1`}>
+            <select id={`${id}b`} name="busca" value={datos.busca} onChange={poner("busca")} className={`${ENTRADA} -ml-1`}>
               {OPCIONES.map(([v, t]) => (
                 <option key={v} value={v}>{t}</option>
               ))}

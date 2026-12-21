@@ -20,10 +20,3 @@ export const albert = localFont({
   src: [{ path: "./albert-sans.woff2", weight: "200 600", style: "normal" }],
   display: "swap",
 });
-
-/** /valoracion usa títulos más gruesos (hasta 800); el archivo es el mismo. */
-export const albertGruesa = localFont({
-  variable: "--font-albert",
-  src: [{ path: "./albert-sans.woff2", weight: "400 800", style: "normal" }],
-  display: "swap",
-});

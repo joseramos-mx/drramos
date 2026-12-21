@@ -1,4 +1,4 @@
-import { albertGruesa } from "@/letras";
+import { albertGruesa } from "@/letras/valoracion";
 import Medicion from "@/components/medicion";
 import GoogleAds from "../components/google-ads";
 

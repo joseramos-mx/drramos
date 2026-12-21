@@ -134,6 +134,10 @@ function Pie({ titulo, texto, grande = false }) {
   );
 }
 
+// Con señal lenta la página se ve antes de estar lista. Si tocan "Agendar" en ese momento, se guarda el toque
+// y formulario.jsx lo envía al terminar de cargar (antes se recargaba y se perdía lo escrito).
+const ESPERA = `addEventListener("submit",function(e){if(!window.__valoracionLista){e.preventDefault();window.__valoracionToque=e.target;e.target.setAttribute("aria-busy","true")}},true)`;
+
 const temaDe = (sp) => (Object.hasOwn(TEMAS, sp?.tema || "") ? sp.tema : "general");
 
 export async function generateMetadata({ searchParams }) {
@@ -149,6 +153,7 @@ export default async function ValoracionPage({ searchParams }) {
 
   return (
     <div className="overflow-x-clip pb-[122px] md:pb-0">
+      <script dangerouslySetInnerHTML={{ __html: ESPERA }} />
 
       {/* ── Encabezado fijo: "Agendar" siempre a la vista ── */}
       <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.08] bg-[#050506]/85 backdrop-blur-md">
@@ -216,6 +221,10 @@ export default async function ValoracionPage({ searchParams }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/valoracion/doctor-uniforme.webp"
+            srcSet="/valoracion/doctor-uniforme-cel.webp 830w, /valoracion/doctor-uniforme.webp 1200w"
+            sizes="(min-width: 768px) 600px, 415px"
+            width={1200}
+            height={1562}
             alt="Dr. Felipe de Jesús Ramos Sotelo"
             className="h-full w-auto max-w-none [mask-image:linear-gradient(to_bottom,#000_62%,transparent_92%)]"
             fetchPriority="high"
