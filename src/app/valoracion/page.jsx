@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import AntesDespues from "./antes-despues";
+import Formulario, { BarraFija } from "./formulario";
 import Implante from "./implante";
 import Profundidad from "./profundidad";
 import {
@@ -104,18 +105,6 @@ function AgendarConPagos({ wa }) {
   );
 }
 
-function BotonLlamar() {
-  return (
-    <a
-      href={TEL}
-      className="inline-flex min-h-[64px] items-center justify-center gap-2.5 whitespace-nowrap border-2 border-white/70 px-7 text-[19px] font-medium text-white transition-colors duration-300 hover:border-white hover:bg-white/10"
-    >
-      <PhoneIcon size={22} weight="bold" aria-hidden />
-      Llamar {TEL_TEXTO}
-    </a>
-  );
-}
-
 function Etiqueta({ children, className = "" }) {
   return <p className={`text-[15px] font-semibold uppercase tracking-[0.14em] ${ORO} ${className}`}>{children}</p>;
 }
@@ -139,7 +128,8 @@ function Pie({ titulo, texto, grande = false }) {
 
 export default async function ValoracionPage({ searchParams }) {
   const sp = (await searchParams) || {};
-  const tema = TEMAS[sp.tema] || TEMAS.general;
+  const clave = Object.hasOwn(TEMAS, sp.tema || "") ? sp.tema : "general";
+  const tema = TEMAS[clave];
   const principal = sp.tema === "coronas" ? "e" : "b"; // el caso grande va con lo que buscó
   const ver = sp.mov === "1"; // sólo para revisar la animación en equipos con "reducir movimiento"
 
@@ -168,7 +158,7 @@ export default async function ValoracionPage({ searchParams }) {
       </header>
 
       {/* ── 1. Portada: el doctor al centro, su trabajo alrededor ── */}
-      <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-[68px] md:min-h-[860px]">
+      <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-[286px] md:pt-[420px] lg:min-h-[max(100svh,700px)] lg:pt-[68px]">
         <Profundidad forzar={ver} />
         {/* Fondo tenue: humo con el trabajo del doctor apenas asomado. La intensidad se ajusta con la opacidad. */}
         <div aria-hidden className="absolute inset-0 -z-20 overflow-hidden">
@@ -182,14 +172,14 @@ export default async function ValoracionPage({ searchParams }) {
         </div>
 
         {/* Sombra a la izquierda y abajo para que el texto se lea */}
-        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,#050506,rgba(5,5,6,0.72)_24%,rgba(5,5,6,0.45)_40%,transparent_62%)] md:bg-[radial-gradient(ellipse_55%_60%_at_0%_100%,rgba(5,5,6,0.9),transparent),linear-gradient(to_top,#050506,transparent_45%)]" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,#050506_30%,rgba(5,5,6,0.75)_52%,transparent_72%)] lg:bg-[radial-gradient(ellipse_55%_60%_at_0%_100%,rgba(5,5,6,0.9),transparent),linear-gradient(to_top,#050506,transparent_45%)]" />
 
         {/* Palabra clave gigante detrás del doctor. Con dos palabras ("Implantes dentales") van en dos
             renglones; el tamaño también depende del alto para que los hombros no tapen el segundo. */}
         <p
           aria-hidden
           data-capa="0.2"
-          className={`pointer-events-none absolute inset-x-0 -z-20 flex select-none flex-col items-center text-center font-extrabold uppercase leading-[0.92] tracking-[-0.03em] md:-z-10 ${
+          className={`pointer-events-none absolute inset-x-0 -z-20 flex select-none flex-col items-center text-center font-extrabold uppercase leading-[0.92] tracking-[-0.03em] lg:-z-10 ${
             tema.clave.length > 1
               ? "top-[80px] text-[clamp(44px,14.4vw,96px)] md:text-[min(13vw,20svh,176px)]"
               : "top-[84px] text-[clamp(64px,16vw,230px)] md:top-[90px]"
@@ -206,7 +196,7 @@ export default async function ValoracionPage({ searchParams }) {
         </p>
 
         {/* El doctor */}
-        <div className="pointer-events-none absolute bottom-[15%] left-1/2 -z-20 h-[70%] w-auto -translate-x-1/2 md:bottom-0 md:-z-10 md:h-[86%]">
+        <div className="pointer-events-none absolute left-1/2 top-[104px] -z-20 h-[540px] w-auto -translate-x-1/2 md:h-[640px] lg:bottom-0 lg:top-auto lg:-z-10 lg:h-[86%]">
           <div data-capa="-0.2" className="h-full">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -219,63 +209,35 @@ export default async function ValoracionPage({ searchParams }) {
         </div>
 
         {/* Texto y botón */}
-        <div className="relative mx-auto mt-auto grid w-full max-w-[1320px] grid-cols-1 items-end gap-6 px-5 pb-[146px] md:grid-cols-[minmax(0,420px)_1fr_minmax(0,300px)] md:px-10 md:pb-16">
-          <div className="min-w-0 text-center md:text-left">
-            <h1 className="text-balance text-[clamp(34px,3.6vw,46px)] font-bold leading-[1.05] tracking-[-0.02em] text-white">
+        <div className="relative mx-auto mt-auto grid w-full max-w-[1320px] grid-cols-1 items-end gap-5 px-4 pb-10 md:px-10 lg:grid-cols-[minmax(0,400px)_1fr_minmax(0,380px)] lg:gap-6 lg:pb-14">
+          <div className="min-w-0 text-center lg:text-left">
+            <h1 className="text-balance text-[clamp(31px,3.6vw,46px)] font-bold leading-[1.05] tracking-[-0.02em] text-white">
               {tema.titulo}
             </h1>
-            <p className="mt-3 text-[19px] font-medium leading-[1.5] text-white/90">
+            <p className="mt-3 hidden text-[19px] font-medium leading-[1.5] text-white/90 lg:block">
               Con el <span className="font-bold text-white">Dr. Felipe Ramos</span>. Más de 30 años diseñando y fabricando dientes aquí mismo.
             </p>
-            {/* En celular va en la barra fija de abajo */}
-            <div className="mt-6 hidden md:block">
-              <AgendarConPagos wa={tema.wa} />
-            </div>
+            <p className="mt-1.5 text-[17px] font-medium leading-snug text-white/90 lg:hidden">30+ años de experiencia · 5.0 en Google</p>
+            <ul className="mt-7 hidden gap-6 lg:flex">
+              {[
+                ["5.0", "en Google"],
+                ["30+", "años de experiencia"],
+                ["Propio", "laboratorio"],
+              ].map(([a, b]) => (
+                <li key={a} className="border-l border-[#e0ab4a] pl-3">
+                  <p className="text-[24px] font-bold leading-none text-white">{a}</p>
+                  <p className="mt-1 text-[16px] font-medium leading-tight text-white/80">{b}</p>
+                </li>
+              ))}
+            </ul>
           </div>
-          <div className="hidden md:block" />
-          <ul className="hidden min-w-0 space-y-3 md:block">
-            {[
-              ["5.0", "en Google"],
-              ["30+", "años de experiencia"],
-              ["Laboratorio", "propio en Durango"],
-            ].map(([a, b]) => (
-              <li key={a} className="border-l border-[#e0ab4a] px-4 py-1">
-                <p className="text-[24px] font-bold leading-none text-white">{a}</p>
-                <p className="mt-1 text-[16px] font-medium text-white/80">{b}</p>
-              </li>
-            ))}
-          </ul>
+          <div className="hidden lg:block" />
+          {/* El formulario, a la vista desde que abre */}
+          <div data-agendar id="agendar" className="mx-auto w-full min-w-0 max-w-[460px] scroll-mt-24">
+            <Formulario tema={clave} wa={tema.wa} tel={TEL} />
+          </div>
         </div>
       </section>
-
-      {/* ── Sólo implantes: qué es y cómo se arma. Va primero porque es justo lo que buscó. ── */}
-      {sp.tema === "implantes" && (
-        <section id="implante" className="relative scroll-mt-20 px-5 pt-16 md:px-10 md:pt-24">
-          <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-14">
-            <div className="min-w-0 text-center lg:text-left">
-              <Etiqueta>Cómo funciona</Etiqueta>
-              <Titulo className="mt-3">Un diente nuevo, con su propia raíz</Titulo>
-              <p className="mt-4 text-[20px] leading-[1.5] text-white/85">
-                Un implante reemplaza el diente que le falta, desde la raíz. Son tres piezas, y se colocan en este orden:
-                el implante, el pilar y la corona.
-              </p>
-              <p className="mt-4 hidden text-[20px] leading-[1.5] text-white/85 lg:block">
-                En su valoración, el doctor le dice si es candidato.
-              </p>
-              <div className="mt-8 hidden lg:block">
-                <AgendarConPagos wa={tema.wa} />
-              </div>
-            </div>
-            <div className="min-w-0">
-              <Implante />
-              <p className="mt-5 text-center text-[20px] leading-[1.5] text-white/85 lg:hidden">
-                En su valoración, el doctor le dice si es candidato.
-              </p>
-              <p className="mt-3 text-center text-[15px] text-white/60">Imagen ilustrativa.</p>
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* ── 2. Casos reales: antes y después que se desliza ── */}
       <section id="trabajo" className="relative scroll-mt-20 px-5 py-20 md:px-10 md:py-28">
@@ -331,6 +293,35 @@ export default async function ValoracionPage({ searchParams }) {
         </div>
       </section>
 
+      {/* ── Sólo implantes: qué es y cómo se arma. Va después de los casos (Jesús, 2026-12-21: impactan más). ── */}
+      {sp.tema === "implantes" && (
+        <section id="implante" className="relative scroll-mt-20 border-t border-white/[0.08] px-5 py-20 md:px-10 md:py-28">
+          <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-14">
+            <div className="min-w-0 text-center lg:text-left">
+              <Etiqueta>Cómo funciona</Etiqueta>
+              <Titulo className="mt-3">Un diente nuevo, con su propia raíz</Titulo>
+              <p className="mt-4 text-[20px] leading-[1.5] text-white/85">
+                Un implante reemplaza el diente que le falta, desde la raíz. Son tres piezas, y se colocan en este orden:
+                el implante, el pilar y la corona.
+              </p>
+              <p className="mt-4 hidden text-[20px] leading-[1.5] text-white/85 lg:block">
+                En su valoración, el doctor le dice si es candidato.
+              </p>
+              <div className="mt-8 hidden lg:block">
+                <AgendarConPagos wa={tema.wa} />
+              </div>
+            </div>
+            <div className="min-w-0">
+              <Implante />
+              <p className="mt-5 text-center text-[20px] leading-[1.5] text-white/85 lg:hidden">
+                En su valoración, el doctor le dice si es candidato.
+              </p>
+              <p className="mt-3 text-center text-[15px] text-white/60">Imagen ilustrativa.</p>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* ── 3. El doctor: recorte grande con su libro ── */}
       <section id="doctor" className="relative isolate scroll-mt-20 overflow-hidden border-t border-white/[0.08]">
         <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_30%_60%,rgba(255,255,255,0.05),transparent_55%)]" />
@@ -372,14 +363,13 @@ export default async function ValoracionPage({ searchParams }) {
         <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-[#050506] via-[#050506]/70 to-[#050506]" />
         <div className="mx-auto max-w-[960px] text-center">
           <Titulo>
-            Agende su valoración
+            Le esperamos en el consultorio
           </Titulo>
           <p className="mx-auto mt-4 max-w-[620px] text-[20px] leading-[1.55] text-white/90">
             El doctor revisa su boca con escáner 3D y radiografía digital, y le explica en pantalla qué opciones tiene.
           </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row sm:items-start">
-            <AgendarConPagos wa={tema.wa} />
-            <BotonLlamar />
+          <div data-agendar className="mx-auto mt-8 w-full max-w-[460px]">
+            <Formulario tema={clave} wa={tema.wa} tel={TEL} />
           </div>
           <div className="mt-14 grid grid-cols-1 gap-6 text-left text-[18px] leading-[1.5] text-white sm:grid-cols-3">
             <p className="flex gap-3">
@@ -422,8 +412,9 @@ export default async function ValoracionPage({ searchParams }) {
         </div>
       </footer>
 
-      {/* ── Barra fija en celular: siempre "Agendar" ── */}
-      <div className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-[1fr_auto] border-t border-[#173f85] bg-[#0b1426] pb-[env(safe-area-inset-bottom)] md:hidden">
+      {/* ── Barra fija en celular: "Agendar" en cuanto el formulario sale de la vista ── */}
+      <BarraFija>
+      <div className="grid grid-cols-[1fr_auto] border-t border-[#173f85] bg-[#0b1426] pb-[env(safe-area-inset-bottom)]">
         <div className="col-span-2 flex min-h-[56px] items-center justify-center gap-3 px-3 py-2 leading-tight">
           <CreditCardIcon size={30} weight="duotone" className={`shrink-0 ${ORO}`} aria-hidden />
           <p>
@@ -443,6 +434,7 @@ export default async function ValoracionPage({ searchParams }) {
           Llamar
         </a>
       </div>
+      </BarraFija>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { formularioAMensajes } from "@/lib/formulario-a-mensajes";
 import { avisar, supabaseServicio } from "@/lib/mensajes-servidor";
+import { telefonoValido } from "@/lib/telefono";
 
 /**
  * POST /api/lead
@@ -197,10 +198,18 @@ export async function POST(request) {
   const { eventId, evento, track, nombre, whatsapp, answers, fbp, fbc } =
     payload || {};
 
+  // Trampa para robots (campo que una persona no ve): se responde "ok" sin guardar nada.
+  if (payload?.sitio) return Response.json({ ok: true });
+
   if (!eventId || !evento || !track || !nombre || !whatsapp || !answers) {
     return Response.json({ ok: false, error: "missing_fields" }, { status: 400 });
   }
-  if (evento !== "LeadReconstruccion" && evento !== "LeadDisenoSonrisa") {
+  // "Valoracion" = formulario corto de /valoracion (anuncios de Google): sin preguntas y sin evento a Meta.
+  const deValoracion = evento === "Valoracion";
+  if (deValoracion && (!["implantes", "coronas", "estetica", "general"].includes(track) || !telefonoValido(whatsapp))) {
+    return Response.json({ ok: false, error: "invalid_fields" }, { status: 400 });
+  }
+  if (!deValoracion && evento !== "LeadReconstruccion" && evento !== "LeadDisenoSonrisa") {
     return Response.json({ ok: false, error: "invalid_event" }, { status: 400 });
   }
 
@@ -208,8 +217,8 @@ export async function POST(request) {
     eventId,
     evento,
     track,
-    nombre: String(nombre).trim(),
-    whatsapp: String(whatsapp).trim(),
+    nombre: String(nombre).trim().slice(0, 120),
+    whatsapp: String(whatsapp).trim().slice(0, 40),
     answers,
     fbp,
     fbc,
@@ -243,10 +252,12 @@ export async function POST(request) {
 
   // 2) Meta CAPI con evento neutral.
   const meta = toMetaEvent(lead.evento);
-  const capi = await sendToMetaCAPI({ lead, meta, request }).catch((err) => {
-    console.error("[capi] excepción", err);
-    return { ok: false, error: String(err) };
-  });
+  const capi = deValoracion
+    ? { ok: false, skipped: "valoracion" }
+    : await sendToMetaCAPI({ lead, meta, request }).catch((err) => {
+        console.error("[capi] excepción", err);
+        return { ok: false, error: String(err) };
+      });
 
   // 2b) A la bandeja de Mensajes de la Dra. Gaby (sin frenar la respuesta al paciente)
   if (persisted && process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -255,7 +266,7 @@ export async function POST(request) {
         const admin = supabaseServicio();
         const { data: fila } = await admin
           .from("leads")
-          .select("id, nombre, whatsapp, track, motivo, plan, created_at")
+          .select("id, nombre, whatsapp, track, motivo, plan, referer, created_at")
           .eq("event_id", lead.eventId)
           .order("created_at", { ascending: false })
           .limit(1)
@@ -267,6 +278,8 @@ export async function POST(request) {
       }
     });
   }
+
+  if (deValoracion) return Response.json({ ok: true, persisted });
 
   // 3) Devolver config para que el cliente dispare fbq con mismos params.
   return Response.json({

@@ -1,5 +1,5 @@
 /**
- * Formularios de la landing (/diseno-sonrisa) → bandeja de Mensajes.
+ * Formularios de las páginas (/diseno-sonrisa y /valoracion) → bandeja de Mensajes.
  *
  * Quien llena el formulario deja nombre y WhatsApp, pero NO le escribió al
  * consultorio: antes sólo quedaba en "Leads" y la Dra. Gaby no lo veía.
@@ -16,7 +16,21 @@
 import { normalizarTelefono } from "@/lib/telefono";
 import { LABELS } from "@/app/crm/lib";
 
-const TRACK = { full_mouth: "Reconstrucción (le faltan dientes o se le mueven)", estetica: "Estética (mejorar su sonrisa)" };
+const TRACK = {
+  full_mouth: "Reconstrucción (le faltan dientes o se le mueven)",
+  estetica: "Estética (mejorar su sonrisa)",
+  // Formulario corto de /valoracion (anuncios de Google)
+  implantes: "Implantes (le falta uno o más dientes)",
+  coronas: "Coronas o prótesis",
+  general: "Una valoración o revisión",
+};
+
+/** Si llenó el formulario viniendo de un anuncio de Google (la dirección trae gclid), su fuente es GA1. */
+async function fuenteDeGoogle(admin, lead) {
+  if (!/[?&](gclid|gbraid|wbraid)=/.test(String(lead.referer || ""))) return null;
+  const { data } = await admin.from("fuentes").select("id, canal").eq("codigo", "GA1").maybeSingle();
+  return data || null;
+}
 
 /** Texto de la tarjeta, con las respuestas del formulario en palabras. */
 export function textoFormulario(lead) {
@@ -45,10 +59,14 @@ export async function formularioAMensajes(admin, lead) {
     .order("created_at")
     .limit(1)
     .maybeSingle();
+  const google = await fuenteDeGoogle(admin, lead);
   let pacienteId = existente?.id || null;
   if (existente) {
     const cambios = {};
-    if (!existente.origen) cambios.origen = "formulario";
+    if (!existente.origen) {
+      cambios.origen = google?.canal || "formulario";
+      if (google) cambios.fuente_id = google.id;
+    }
     if (!existente.lead_id) cambios.lead_id = lead.id;
     if (Object.keys(cambios).length) {
       const { error } = await admin.from("pacientes").update(cambios).eq("id", existente.id);
@@ -61,7 +79,7 @@ export async function formularioAMensajes(admin, lead) {
   } else {
     const { data: nuevo, error } = await admin
       .from("pacientes")
-      .insert({ nombre: String(lead.nombre || "").trim().slice(0, 120) || `WhatsApp ${telefono.slice(-10)}`, whatsapp: telefono, origen: "formulario", lead_id: lead.id })
+      .insert({ nombre: String(lead.nombre || "").trim().slice(0, 120) || `WhatsApp ${telefono.slice(-10)}`, whatsapp: telefono, origen: google?.canal || "formulario", fuente_id: google?.id || null, lead_id: lead.id })
       .select("id")
       .single();
     if (error) console.error("[formulario] ficha", error.message);
@@ -96,7 +114,7 @@ export async function formulariosPendientes(admin, dias = 14) {
   const desde = new Date(Date.now() - dias * 86400000).toISOString();
   const { data: leads } = await admin
     .from("leads")
-    .select("id, nombre, whatsapp, track, motivo, plan, created_at")
+    .select("id, nombre, whatsapp, track, motivo, plan, referer, created_at")
     .gte("created_at", desde)
     .order("created_at");
   let nuevos = 0;

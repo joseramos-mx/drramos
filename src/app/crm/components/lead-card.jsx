@@ -4,6 +4,7 @@ import {
   formatDateMX,
   labelMotivo,
   labelPlan,
+  TRACKS,
 } from "../lib";
 import EstadoSelect from "./estado-select";
 import NotasForm from "./notas-form";
@@ -28,7 +29,7 @@ export default function LeadCard({ lead }) {
           </p>
         </div>
 
-        <TrackBadge reconstruccion={isReconstruccion} />
+        <TrackBadge reconstruccion={isReconstruccion} track={lead.track} />
       </header>
 
       <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-[1.2fr_1fr] md:gap-6">
@@ -83,7 +84,7 @@ function Row({ label, children }) {
   );
 }
 
-function TrackBadge({ reconstruccion }) {
+function TrackBadge({ reconstruccion, track }) {
   if (reconstruccion) {
     return (
       <span className="inline-flex shrink-0 items-center border border-[#b89968]/60 bg-[#b89968]/[0.14] px-3 py-1 font-[family-name:var(--font-albert)] text-[11px] font-medium uppercase tracking-[0.18em] text-[#f5f1ea]">
@@ -93,7 +94,7 @@ function TrackBadge({ reconstruccion }) {
   }
   return (
     <span className="inline-flex shrink-0 items-center border border-white/[0.18] px-3 py-1 font-[family-name:var(--font-albert)] text-[11px] font-light uppercase tracking-[0.18em] text-white/70">
-      Estética
+      {TRACKS.find((t) => t.value === track)?.label || "Estética"}
     </span>
   );
 }

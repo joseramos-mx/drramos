@@ -13,6 +13,9 @@ export const ESTADOS = [
 export const TRACKS = [
   { value: "full_mouth", label: "Reconstrucción $100k" },
   { value: "estetica",   label: "Estética" },
+  { value: "implantes",  label: "Implantes" },
+  { value: "coronas",    label: "Coronas" },
+  { value: "general",    label: "Valoración" },
 ];
 
 export const LABELS = {
