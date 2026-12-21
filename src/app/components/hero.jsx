@@ -72,7 +72,7 @@ export default function HeroDoctor() {
             className="mt-5 max-w-xl md:text-lg leading-relaxed text-zinc-300"
           >
             30+ años transformando sonrisas en Durango, Dgo. Autor de <em>El Arte de Hacer Dientes</em>,
-            fundador de la licenciatura en Odontología de la UNES y pionero del flujo digital. Valoración diagnóstica con TRIOS® para planes
+            fundador del IAN y pionero del flujo digital. Valoración diagnóstica con TRIOS® para planes
             precisos, cómodos y rápidos.
           </motion.p>
 
@@ -104,9 +104,9 @@ export default function HeroDoctor() {
         <div className="relative h-[28rem] md:h-[34rem] lg:h-[38rem] overflow-hidden border border-white/10 bg-white/5">
           {/* Photo (reemplaza src por la foto del Dr.) */}
           <img
-            src="/images/docscanner.jpg"
-            alt="El Dr. Felipe Ramos escaneando los dientes de una paciente con el escáner intraoral 3D"
-            className="h-full w-full object-cover object-[72%_center]"
+            src="/images/snow.jpg"
+            alt=""
+            className="h-full w-full object-cover"
           />
           {/* Gradient overlay for readability */}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0A0E]/70 via-transparent to-transparent" />
@@ -115,7 +115,7 @@ export default function HeroDoctor() {
           <div className="absolute top-4 left-4 right-4 grid grid-cols-3 gap-3">
             <StatPill value="12,000+" label="Sonrisas restauradas" />
             <StatPill value="30+" label="Años de experiencia" />
-            <StatPill value="5.0★" label="Reseñas en Google" />
+            <StatPill value="4.9★" label="Reseñas promedio" />
           </div>
 
           {/* Bottom caption */}
