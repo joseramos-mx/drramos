@@ -5,6 +5,7 @@ import { ArrowsInLineVerticalIcon, ArrowsOutLineVerticalIcon } from "@phosphor-i
 /**
  * Las piezas de un implante, separadas y con su nombre; un botón las arma (la imagen de los WhatsApps,
  * hecha página). Al armarse, el frente de la encía se vuelve translúcido para ver el implante en el hueso.
+ * Se anima aunque el equipo pida "reducir movimiento": es corto y sólo ocurre si la persona toca el botón.
  * Imagen ilustrativa hecha con IA, no es el caso de un paciente.
  * Recortes y medidas: creativos/landing-valoracion/implante/recortar_implante.py
  */
@@ -30,16 +31,18 @@ const NOMBRES = [
 export default function Implante() {
   const [armado, setArmado] = useState(false);
   const Icono = armado ? ArrowsOutLineVerticalIcon : ArrowsInLineVerticalIcon;
-  const suave = "transition-[transform,opacity] duration-[900ms] ease-[cubic-bezier(.45,0,.2,1)] motion-reduce:transition-none";
+  const suave = "transition-[transform,opacity] duration-[1500ms] ease-[cubic-bezier(.5,0,.2,1)]";
   return (
     <div className="mx-auto w-full max-w-[620px]">
-      <div className="relative h-[500px] md:h-[560px]">
-        {/* Luz suave detrás para que el metal se despegue del negro */}
-        <div aria-hidden className="absolute -inset-x-5 inset-y-0 bg-[radial-gradient(ellipse_36%_46%_at_36%_55%,rgba(150,165,190,0.20),transparent)]" />
+      <div className="relative h-[500px] [--m:0%] md:h-[560px] md:[--m:4%]">
+        {/* Para quedar al centro exacto en cualquier ancho: la capa avanza medio recuadro y la imagen regresa media imagen */}
+        <div className={`absolute inset-0 ${suave}`} style={{ transform: armado ? "translateX(calc(50% - var(--m)))" : "none" }}>
         <div
-          className={`absolute left-0 top-0 h-full md:left-[4%] ${suave}`}
-          style={{ aspectRatio: `${ANCHO} / ${ALTO}`, transformOrigin: "50% 100%", transform: armado ? "translate(35%, -10%) scale(1.3)" : "none", transitionDelay: armado ? "300ms" : "0ms" }}
+          className={`absolute left-[var(--m)] top-0 h-full ${suave}`}
+          style={{ aspectRatio: `${ANCHO} / ${ALTO}`, transformOrigin: "50% 100%", transform: armado ? "translate(-50%, -10%) scale(1.3)" : "none" }}
         >
+          {/* Luz suave detrás para que el metal se despegue del negro */}
+          <div aria-hidden className="absolute -inset-x-[45%] inset-y-0 bg-[radial-gradient(ellipse_50%_46%_at_50%_55%,rgba(150,165,190,0.20),transparent)]" />
           {PIEZAS.map(({ n, x, y, w, h, baja, turno }) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -52,19 +55,20 @@ export default function Implante() {
                 left: pct(x - X, ANCHO), top: pct(y - Y, ALTO), width: pct(w, ANCHO), height: pct(h, ALTO),
                 transform: armado && baja ? `translateY(${pct(baja, h)})` : "none",
                 opacity: armado && n === "encia-frente" ? 0.4 : 1,
-                transitionDelay: `${(armado ? turno : Math.max(0, 2 - turno)) * 450}ms`,
+                transitionDelay: `${armado ? 700 + turno * 1250 : Math.max(0, 2 - turno) * 500}ms`,
               }}
             />
           ))}
         </div>
+        </div>
 
         {/* Nombre de cada pieza, a su altura */}
-        <ul className={`transition-opacity duration-500 motion-reduce:transition-none ${armado ? "opacity-0" : "opacity-100 delay-[1500ms]"}`} aria-hidden={armado}>
+        <ul className={`transition-opacity duration-500 ${armado ? "opacity-0" : "opacity-100 delay-[2300ms]"}`} aria-hidden={armado}>
           {NOMBRES.map(({ num, y, desde, t, d }) => (
             <li
               key={t}
-              className="absolute right-0 flex -translate-y-1/2 items-center gap-2.5 [--e:calc(500px/1530)] md:gap-3 md:[--e:calc(560px/1530)] md:[--m:4%]"
-              style={{ top: pct(y - Y, ALTO), left: `calc(var(--m, 0%) + ${desde - X} * var(--e) + 4px)` }}
+              className="absolute right-0 flex -translate-y-1/2 items-center gap-2.5 [--e:calc(500px/1530)] md:gap-3 md:[--e:calc(560px/1530)]"
+              style={{ top: pct(y - Y, ALTO), left: `calc(var(--m) + ${desde - X} * var(--e) + 4px)` }}
             >
               <span aria-hidden className="h-px min-w-[10px] flex-1 bg-[#e0ab4a]/70" />
               <span className={`shrink-0 ${num ? "w-[138px] md:w-[270px]" : "w-[124px] md:w-[190px]"}`}>
@@ -79,7 +83,7 @@ export default function Implante() {
         </ul>
         <p
           aria-live="polite"
-          className={`absolute inset-x-0 top-0 text-balance text-center text-[22px] font-bold leading-tight text-white transition-opacity duration-500 motion-reduce:transition-none md:text-[28px] ${armado ? "opacity-100 delay-[1900ms]" : "opacity-0"}`}
+          className={`absolute inset-x-0 top-[13%] text-balance text-center text-[22px] font-bold leading-tight text-white transition-opacity duration-500 md:text-[28px] ${armado ? "opacity-100 delay-[5000ms]" : "opacity-0"}`}
         >
           {armado ? "Por fuera sólo se ve la corona. Lo demás queda dentro." : ""}
         </p>
