@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import { etiquetar, medir } from "@/lib/medir";
 
-const SECCIONES = { trabajo: "Vio los casos", implante: "Vio el implante", doctor: "Vio al doctor", ubicacion: "Vio la ubicacion" };
+const SECCIONES = { trabajo: "Vio los casos", implante: "Vio el implante", carillas: "Vio las carillas", doctor: "Vio al doctor", ubicacion: "Vio la ubicacion" };
 
 /** Hasta dónde bajó y qué tocó cada visita (los pasos del formulario se miden en formulario.jsx). */
 export default function Seguimiento({ tema }) {
@@ -35,6 +35,7 @@ export default function Seguimiento({ tema }) {
       else if (href.includes("g.page") || href.includes("google.com/maps")) medir("Toco Google Maps");
       else if (href === "#agendar") medir("Toco un boton Agendar");
       else if (a.closest("#implante") && a.tagName === "BUTTON") medir("Armo el implante");
+      else if (a.closest("#carillas") && a.tagName === "BUTTON") medir("Coloco las carillas");
     };
     const alMover = (e) => {
       if (e.target?.type === "range") medir("Movio un antes y despues");

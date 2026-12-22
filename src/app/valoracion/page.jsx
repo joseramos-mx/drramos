@@ -3,6 +3,7 @@ import Link from "next/link";
 import AntesDespues from "./antes-despues";
 import Formulario, { BarraFija } from "./formulario";
 import Implante from "./implante";
+import Carillas from "./carillas";
 import Profundidad from "./profundidad";
 import Seguimiento from "./seguimiento";
 import {
@@ -340,6 +341,35 @@ export default async function ValoracionPage({ searchParams }) {
               <Implante />
               <p className="mt-5 text-center text-[20px] leading-[1.5] text-white/85 lg:hidden">
                 En su valoración, el doctor le dice si es candidato.
+              </p>
+              <p className="mt-3 text-center text-[15px] text-white/60">Imagen ilustrativa.</p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── Sólo carillas: qué son y cómo se colocan. Mismo lugar que la sección del implante. ── */}
+      {sp.tema === "carillas" && (
+        <section id="carillas" className="relative scroll-mt-20 overflow-hidden border-t border-white/[0.08] px-5 py-20 md:px-10 md:py-28">
+          <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-14">
+            <div className="min-w-0 text-center lg:text-left">
+              <Etiqueta>Cómo funciona</Etiqueta>
+              <Titulo className="mt-3">Una lámina delgada que cambia su sonrisa</Titulo>
+              <p className="mt-4 text-[20px] leading-[1.5] text-white/85">
+                Una carilla se pega al frente de su diente y le da otra forma, otro tamaño y otro color. El doctor las
+                diseña en computadora y las fabrica en su propio laboratorio.
+              </p>
+              <p className="mt-4 hidden text-[20px] leading-[1.5] text-white/85 lg:block">
+                En su valoración, el doctor le dice si son para usted.
+              </p>
+              <div className="mt-8 hidden lg:block">
+                <AgendarConPagos />
+              </div>
+            </div>
+            <div className="min-w-0">
+              <Carillas />
+              <p className="mt-5 text-center text-[20px] leading-[1.5] text-white/85 lg:hidden">
+                En su valoración, el doctor le dice si son para usted.
               </p>
               <p className="mt-3 text-center text-[15px] text-white/60">Imagen ilustrativa.</p>
             </div>
