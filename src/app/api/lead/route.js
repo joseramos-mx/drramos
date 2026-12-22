@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { demasiados, deOtraPagina } from "@/lib/freno";
 import { formularioAMensajes } from "@/lib/formulario-a-mensajes";
 import { avisar, supabaseServicio } from "@/lib/mensajes-servidor";
+import { limpiarNombre, nombreEscrito } from "@/lib/nombre-paciente";
 import { telefonoValido } from "@/lib/telefono";
 
 /**
@@ -208,7 +209,7 @@ export async function POST(request) {
   if (!eventId || !evento || !track || !nombre || !whatsapp || !answers) {
     return Response.json({ ok: false, error: "missing_fields" }, { status: 400 });
   }
-  if (typeof eventId !== "string" || eventId.length > 100 || String(nombre).length > 300 || JSON.stringify(answers).length > 2000) {
+  if (typeof eventId !== "string" || eventId.length > 100 || String(nombre).length > 300 || JSON.stringify(answers).length > 2000 || !nombreEscrito(nombre)) {
     return Response.json({ ok: false, error: "invalid_fields" }, { status: 400 });
   }
   // "Valoracion" = formulario corto de /valoracion (anuncios de Google): sin preguntas y sin evento a Meta.
@@ -224,7 +225,7 @@ export async function POST(request) {
     eventId,
     evento,
     track,
-    nombre: String(nombre).trim().slice(0, 120),
+    nombre: limpiarNombre(nombre),
     whatsapp: String(whatsapp).trim().slice(0, 40),
     answers,
     fbp,

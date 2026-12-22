@@ -1,6 +1,5 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Fotos que la Dra. Gaby manda desde "Mensajes" (ya reducidas en el navegador)
   // Que ninguna otra web pueda meter la nuestra en un marco (engaños) ni adivinar tipos de archivo
   poweredByHeader: false,
   headers: async () => [
@@ -13,6 +12,7 @@ const nextConfig = {
       ],
     },
   ],
+  // Fotos que la Dra. Gaby manda desde "Mensajes" (ya reducidas en el navegador)
   experimental: { serverActions: { bodySizeLimit: "5mb" } },
 };
 

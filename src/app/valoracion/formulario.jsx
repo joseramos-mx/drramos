@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { CalendarCheckIcon, CheckCircleIcon, CreditCardIcon, PhoneIcon, WhatsappLogoIcon } from "@phosphor-icons/react/dist/ssr";
 import { waConsultorio } from "@/lib/consultorio";
+import { nombreEscrito } from "@/lib/nombre-paciente";
 import { telefonoBonito, telefonoValido } from "@/lib/telefono";
 import { medir } from "@/lib/medir";
 import { formatFechaLarga, hoyDurango, sumarDias } from "@/app/agenda/lib";
@@ -76,7 +77,8 @@ export default function Formulario({ tema, wa, tel }) {
   const [fecha, setFecha] = useState("");
   const [hora, setHora] = useState("");
   const enCurso = useRef(false); // dos toques seguidos = un solo envío (el estado "ocupado" llega tarde)
-  const eventId = useRef(null); // el mismo si reintenta
+  const eventId = useRef(null); // el mismo si reintenta con los mismos datos
+  const enviado = useRef("");
   const poner = (k) => (e) => {
     setError("");
     medir("1 Empezo a llenar");
@@ -109,7 +111,7 @@ export default function Formulario({ tema, wa, tel }) {
     if (enCurso.current) return;
     const escrito = leer(e.currentTarget);
     const nombre = escrito.nombre.trim();
-    if (nombre.length < 2) {
+    if (!nombreEscrito(nombre)) {
       medir("Falto el nombre");
       return setError("Escriba su nombre, por favor.");
     }
@@ -120,6 +122,12 @@ export default function Formulario({ tema, wa, tel }) {
     setError("");
     enCurso.current = true;
     setOcupado(true);
+    // Con mala señal el primer envío pudo llegar sin que se enterara. Si ahora cambió un dato es un formulario
+    // nuevo: con el mismo número de envío la cita se iría al teléfono equivocado.
+    const busca = escrito.busca || datos.busca;
+    const llave = [nombre, escrito.whatsapp.trim(), busca].join("|");
+    if (enviado.current !== llave) eventId.current = null;
+    enviado.current = llave;
     eventId.current ||= crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     try {
       const res = await pedir("/api/lead", {
@@ -128,7 +136,7 @@ export default function Formulario({ tema, wa, tel }) {
         body: JSON.stringify({
           eventId: eventId.current,
           evento: "Valoracion",
-          track: escrito.busca || datos.busca,
+          track: busca,
           nombre,
           whatsapp: escrito.whatsapp.trim(),
           answers: {},
@@ -138,6 +146,7 @@ export default function Formulario({ tema, wa, tel }) {
       if (!res.ok) throw new Error(`status_${res.status}`);
       if (ADS_ID && ETIQUETA) window.gtag?.("event", "conversion", { send_to: `${ADS_ID}/${ETIQUETA}` });
       medir("2 Envio sus datos");
+      setDatos((d) => ({ ...d, nombre, whatsapp: escrito.whatsapp.trim(), busca })); // lo que se envió, aunque siguiera escribiendo
       const libres = await pedirDias();
       if (!libres.length) medir("No habia horarios");
       setDias(libres);

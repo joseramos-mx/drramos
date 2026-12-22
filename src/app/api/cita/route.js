@@ -3,6 +3,7 @@ import { mandarPlantillaCita } from "@/lib/avisos-cita";
 import { fuenteDeGoogle, formularioAMensajes, textoFormulario } from "@/lib/formulario-a-mensajes";
 import { avisar, supabaseServicio } from "@/lib/mensajes-servidor";
 import { demasiados, deOtraPagina } from "@/lib/freno";
+import { limpiarNombre } from "@/lib/nombre-paciente";
 import { normalizarTelefono } from "@/lib/telefono";
 import { festivosOficiales, hoyDurango, isoDesde, rangoDelDia, SLOT_MIN, sumarDias } from "@/app/agenda/lib";
 import { after } from "next/server";
@@ -82,6 +83,7 @@ export async function POST(request) {
       .maybeSingle();
     const telefono = normalizarTelefono(lead?.whatsapp);
     if (!lead || !telefono) return json({ ok: false, error: "escribir" }, 404);
+    lead.nombre = limpiarNombre(lead.nombre);
 
     const { count } = await admin
       .from("citas")
