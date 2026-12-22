@@ -367,7 +367,7 @@ export default async function ValoracionPage({ searchParams }) {
               Dr. Felipe de Jesús Ramos Sotelo
             </Titulo>
             <p className="mt-4 text-[19px] leading-[1.55] text-white/85">Cirujano Dentista (UJED) · Cédula Profesional 2867590</p>
-            <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2">
               {LOGROS.map(({ Icon, titulo, texto }) => (
                 <li key={titulo} className="flex gap-4 border border-white/10 bg-white/[0.03] p-5">
                   <Icon size={32} weight="duotone" className={`shrink-0 ${ORO}`} aria-hidden />
@@ -458,12 +458,12 @@ export default async function ValoracionPage({ searchParams }) {
         </div>
         <a
           href="#agendar"
-          className="flex min-h-[64px] items-center justify-center gap-2 whitespace-nowrap bg-[#173f85] px-1 text-[18px] font-semibold text-white"
+          className="flex min-h-[64px] items-center justify-center gap-2 whitespace-nowrap bg-[#173f85] px-1 text-[18px] font-semibold text-white max-[359px]:gap-1.5 max-[359px]:px-2 max-[359px]:text-[16px]"
         >
           <CalendarCheckIcon size={24} weight="bold" aria-hidden />
           Agendar mi valoración
         </a>
-        <a href={TEL} aria-label={`Llamar al ${TEL_TEXTO}`} className="flex min-h-[64px] items-center justify-center gap-2 px-5 text-[18px] font-medium text-white">
+        <a href={TEL} aria-label={`Llamar al ${TEL_TEXTO}`} className="flex min-h-[64px] items-center justify-center gap-2 px-5 text-[18px] font-medium text-white max-[359px]:gap-1.5 max-[359px]:px-3 max-[359px]:text-[16px]">
           <PhoneIcon size={24} weight="bold" aria-hidden />
           Llamar
         </a>

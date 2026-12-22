@@ -73,11 +73,11 @@ export default function Implante() {
           {NOMBRES.map(({ num, y, desde, t, d }) => (
             <li
               key={t}
-              className="absolute right-0 flex -translate-y-1/2 items-center gap-2.5 [--e:calc(500px/1530)] md:gap-3 md:[--e:calc(560px/1530)]"
+              className="absolute right-0 flex -translate-y-1/2 items-center gap-2.5 max-[359px]:gap-1.5 [--e:calc(500px/1530)] md:gap-3 md:[--e:calc(560px/1530)]"
               style={{ top: pct(y - Y, ALTO), left: `calc(var(--m) + ${desde - X} * var(--e) + 4px)` }}
             >
               <span aria-hidden className="h-px min-w-[10px] flex-1 bg-[#e0ab4a]/70" />
-              <span className={`shrink-0 ${num ? "w-[138px] md:w-[270px]" : "w-[124px] md:w-[190px]"}`}>
+              <span className={`shrink-0 ${num ? "w-[138px] md:w-[270px]" : "w-[124px] max-[359px]:w-[84px] max-[359px]:text-pretty md:w-[190px]"}`}>
                 <span className="block text-[21px] font-bold leading-tight text-white md:text-[26px]">
                   {num && <span className="mr-2 text-[#e0ab4a]">{num}</span>}
                   {t}
