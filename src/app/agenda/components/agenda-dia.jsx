@@ -189,7 +189,7 @@ export default function AgendaDia({ fecha, citas: todasLasCitas, pendientes, pre
                     className="pointer-events-none absolute inset-x-0 flex justify-end bg-[repeating-linear-gradient(135deg,rgba(28,26,23,0.045)_0_8px,transparent_8px_16px)] px-2 pt-1"
                     style={{ top: ((desde - abre) / SLOT_MIN) * rowPx.alto, height: ((hasta - desde) / SLOT_MIN) * rowPx.alto }}
                   >
-                    {f.id === "comida" || soloLectura ? (
+                    {f.id === "comida" || f.fijo || soloLectura ? (
                       <span className="text-[12px] font-semibold text-[#9a9388]">{f.motivo}</span>
                     ) : (
                       <QuitarFranja f={f} demo={demo} />
@@ -490,9 +490,9 @@ function AvisoBloqueo({ b, soloLectura, demo }) {
         <strong className="font-bold">{b.motivo}</strong>
         {b.todoElDia ? " · Sin consulta todo el día." : ` · ${formatHora(b.desde)} a ${formatHora(b.hasta)} sin consulta.`}
         {b.nota && <span className="block text-[16px] italic text-[#1c1a17]">{b.nota}</span>}
-        <span className="block text-[14px] text-[#7a7368]">El asistente no ofrece este horario.</span>
+        <span className="block text-[14px] text-[#7a7368]">{b.fijo ? "Festivo oficial: el asistente y los pacientes no pueden agendar. Tú sí, tocando una hora." : "El asistente no ofrece este horario."}</span>
       </p>
-      {!soloLectura && (
+      {!soloLectura && !b.fijo && (
         <button
           type="button"
           onClick={async () => {

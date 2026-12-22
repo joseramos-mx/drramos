@@ -19,7 +19,7 @@ import {
   ORIGENES,
   esFechaValida,
   isoDesde,
-  festivosOficiales,
+  festivoDe,
   formatFechaLarga,
   formatHora,
   minutosDelDia,
@@ -172,6 +172,8 @@ async function queChoca(supabase, { id, dentista, fecha, inicio, fin, minutos, d
     .gte("hasta_fecha", fecha);
   const b = (bloqueos || []).find((x) => x.desde_min == null || (x.desde_min < minutos + duracion && x.hasta_min > minutos));
   if (b) return `Ese horario está apartado: ${b.motivo}${b.desde_min == null ? " (todo el día)" : ` (${formatHora(b.desde_min)} a ${formatHora(b.hasta_min)})`}.`;
+  const festivo = festivoDe(fecha);
+  if (festivo) return `Ese día es festivo: ${festivo}.`;
   return null;
 }
 
@@ -541,24 +543,6 @@ export async function quitarBloqueoAction(id) {
   if (error) return { error: "No se pudo quitar. Intenta de nuevo." };
   revalidatePath("/agenda");
   return { ok: true };
-}
-
-/** Agrega los días festivos oficiales de los próximos 12 meses que todavía no estén bloqueados. */
-export async function agregarFestivosAction() {
-  const hoy = hoyDurango();
-  const limite = sumarDias(hoy, 366);
-  const anio = Number(hoy.slice(0, 4));
-  const festivos = [...festivosOficiales(anio), ...festivosOficiales(anio + 1)].filter((f) => f.fecha >= hoy && f.fecha <= limite);
-  const supabase = createClient(await cookies());
-  const { data: ya } = await supabase.from("bloqueos").select("desde_fecha, hasta_fecha").is("desde_min", null).lte("desde_fecha", limite).gte("hasta_fecha", hoy);
-  const cubierto = (f) => (ya || []).some((b) => b.desde_fecha <= f && b.hasta_fecha >= f);
-  const nuevos = festivos.filter((f) => !cubierto(f.fecha)).map((f) => ({ desde_fecha: f.fecha, hasta_fecha: f.fecha, motivo: "Día festivo" }));
-  if (nuevos.length) {
-    const { error } = await supabase.from("bloqueos").insert(nuevos);
-    if (error) return { error: "No se pudieron agregar. Intenta de nuevo." };
-  }
-  revalidatePath("/agenda");
-  return { ok: true, agregados: nuevos.length };
 }
 
 /**

@@ -105,12 +105,23 @@ const minutosAhora = (now = new Date()) => {
  */
 export function bloqueosDelDia(bloqueos, fecha) {
   const h = horarioDelDia(fecha) || { abre: 10 * 60, cierra: 14 * 60 };
-  return (bloqueos || [])
+  const delDia = (bloqueos || [])
     .filter((b) => b.desde_fecha <= fecha && b.hasta_fecha >= fecha)
     .map((b) => {
       const todoElDia = b.desde_min == null;
       return { id: b.id, motivo: b.motivo, nota: b.nota || null, evento: Boolean(b.evento), todoElDia, desde: todoElDia ? h.abre : b.desde_min, hasta: todoElDia ? h.cierra : b.hasta_min };
     });
+  // Festivo oficial: cerrado solo, sin que nadie lo capture. `fijo` = no se puede quitar
+  const festivo = festivoDe(fecha);
+  if (festivo && !delDia.some((b) => b.todoElDia)) {
+    delDia.unshift({ id: `festivo-${fecha}`, motivo: festivo, nota: null, evento: false, fijo: true, todoElDia: true, desde: h.abre, hasta: h.cierra });
+  }
+  return delDia;
+}
+
+/** Nombre del festivo oficial de esa fecha ("Navidad") o null. Ese día sólo la Dra. Gaby puede agendar a mano. */
+export function festivoDe(fecha) {
+  return festivosOficiales(Number(fecha.slice(0, 4))).find((f) => f.fecha === fecha)?.motivo || null;
 }
 
 /** Días festivos oficiales de México (Ley Federal del Trabajo) de un año → [{ fecha, motivo }]. */

@@ -32,6 +32,7 @@ import { mismaPersona, nombreGenerico } from "@/lib/nombre-paciente";
 import {
   SLOT_MIN,
   esFechaValida,
+  festivoDe,
   formatFechaLarga,
   formatHora,
   horarioDelDia,
@@ -431,7 +432,7 @@ async function avisarSiAgendaMucho(admin) {
   }
 }
 
-/** Fechas bloqueadas TODO el día en los próximos 60 días (vacaciones, festivos). */
+/** Fechas cerradas TODO el día en los próximos 60 días (vacaciones y festivos oficiales, que van solos). */
 export async function diasCerrados(admin) {
   const hoy = hoyDurango();
   const fin = sumarDias(hoy, 60);
@@ -442,6 +443,7 @@ export async function diasCerrados(admin) {
     .lte("desde_fecha", fin)
     .gte("hasta_fecha", hoy);
   const cerrados = new Set();
+  for (let i = 0; i <= 60; i++) if (festivoDe(sumarDias(hoy, i))) cerrados.add(sumarDias(hoy, i));
   for (const b of data || []) {
     for (let f = b.desde_fecha < hoy ? hoy : b.desde_fecha; f <= b.hasta_fecha && f <= fin; f = sumarDias(f, 1)) cerrados.add(f);
   }
