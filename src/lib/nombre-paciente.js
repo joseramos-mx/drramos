@@ -12,6 +12,23 @@ const normal = (t) =>
     .replace(/\s+/g, " ")
     .trim();
 
+/**
+ * Nombre escrito en un formulario PÚBLICO: sólo letras. Ese nombre sale en el WhatsApp del consultorio
+ * ("Hola, Ana…") hacia el número que hayan tecleado: sin esto, alguien podría mandar enlaces o anuncios
+ * a terceros a nombre del doctor. El punto lleva espacio ("Ma. Elena") para que "sitio.com" no sea enlace.
+ */
+export const limpiarNombre = (nombre) =>
+  String(nombre || "")
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{M}.'’ -]+/gu, " ")
+    .replace(/\.+/g, ". ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
+
+/** ¿Trae al menos dos letras seguidas? */
+export const nombreEscrito = (nombre) => /\p{L}{2,}/u.test(limpiarNombre(nombre));
+
 /** Nombre que no es de una persona: vacío, "WhatsApp 618…" o un usuario de WhatsApp ("joseanguloinsunsa", "ana_87"). */
 export function nombreGenerico(nombre) {
   const n = String(nombre || "").trim();

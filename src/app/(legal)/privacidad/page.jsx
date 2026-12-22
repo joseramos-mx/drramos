@@ -175,9 +175,14 @@ export default function PrivacidadPage() {
               grabaciones.
             </li>
             <li>
-              <strong>Google Ads.</strong> En la página principal se utiliza
-              para contar cuántas visitas que llegan por un anuncio de Google
-              tocan un botón de WhatsApp. No se envían a Google su nombre, su
+              <strong>Google Maps.</strong> El mapa de ubicación lo muestra
+              Google, que puede recibir datos técnicos de su navegador.
+            </li>
+            <li>
+              <strong>Google Ads.</strong> En la página principal y en la
+              de valoración se utiliza para contar cuántas visitas que llegan
+              por un anuncio de Google tocan un botón de WhatsApp o de llamar, o envían el
+              formulario. No se envían a Google su nombre, su
               teléfono ni el contenido de su mensaje.
             </li>
           </ul>

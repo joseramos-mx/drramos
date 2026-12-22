@@ -177,7 +177,7 @@ export default function Hero() {
                   </em>
                 </li>
                 <li aria-hidden className="hidden text-[#b89968] md:mx-3 md:inline">·</li>
-                <li>Fundador del IAN</li>
+                <li>Fundador de Odontología en la UNES</li>
                 <li aria-hidden className="hidden text-[#b89968] md:mx-3 md:inline">·</li>
                 <li>Tecnología TRIOS 5</li>
                 <li aria-hidden className="hidden text-[#b89968] md:mx-3 md:inline">·</li>

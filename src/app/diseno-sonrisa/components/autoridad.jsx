@@ -29,8 +29,8 @@ const CREDENTIALS = [
   },
   {
     Icon: GraduationCap,
-    title: "Fundador del IAN",
-    detail: "Instituto para la Actualización de profesionales Odontólogos.",
+    title: "Fundador de la carrera",
+    detail: "Licenciatura en Médico Cirujano Odontólogo de la UNES.",
   },
   {
     Icon: Certificate,
