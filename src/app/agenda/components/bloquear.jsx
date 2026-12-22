@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { agregarFestivosAction, crearBloqueoAction, quitarBloqueoAction, revisarBloqueoAction } from "../actions";
+import { crearBloqueoAction, quitarBloqueoAction, revisarBloqueoAction } from "../actions";
 import { formatFechaLarga, formatHora, horarioDelDia, minutosDelDia } from "../lib";
 
 const TIPOS = [
@@ -154,20 +154,11 @@ export default function Bloquear({ fecha, hoy, proximos = [], demo = false }) {
   const [horaHasta, setHoraHasta] = useState("20:00");
   const [motivo, setMotivo] = useState("Vacaciones");
   const [nota, setNota] = useState("");
-  const [otro, setOtro] = useState(null); // mensaje de festivos / quitar
+  const [otro, setOtro] = useState(null); // mensaje al quitar un bloqueo
   const g = useGuardarBloqueo({ demo });
   const [pendienteOtro, start] = useTransition();
 
   const datos = { tipo, desde, hasta, horaDesde, horaHasta, motivo, nota };
-
-  function festivos() {
-    start(async () => {
-      if (demo) return setOtro({ tipo: "ok", texto: "Festivos agregados (demo)" });
-      const r = await agregarFestivosAction();
-      if (r?.error) return setOtro({ tipo: "error", texto: r.error });
-      setOtro({ tipo: "ok", texto: r.agregados ? `Se agregaron ${r.agregados} días festivos ✓` : "Los días festivos ya estaban." });
-    });
-  }
 
   function quitar(id) {
     start(async () => {
@@ -260,12 +251,8 @@ export default function Bloquear({ fecha, hoy, proximos = [], demo = false }) {
       )}
 
       <div className="border-t border-[#1c1a17]/[0.08] pt-4">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-[17px] font-bold text-[#1c1a17]">Próximos bloqueos</h3>
-          <button type="button" onClick={festivos} disabled={pendienteOtro} className="text-[15px] font-semibold text-[#8a6d3f] underline underline-offset-4">
-            Agregar días festivos
-          </button>
-        </div>
+        <h3 className="text-[17px] font-bold text-[#1c1a17]">Próximos bloqueos</h3>
+        <p className="mt-1 text-[15px] text-[#7a7368]">Los festivos oficiales (Navidad, Año Nuevo…) ya se cierran solos.</p>
         {otro && <p className={`mt-2 text-[15px] font-medium ${COLOR[otro.tipo]}`}>{otro.texto}</p>}
         {proximos.length === 0 ? (
           <p className="mt-2 text-[15px] text-[#7a7368]">No hay días bloqueados.</p>
