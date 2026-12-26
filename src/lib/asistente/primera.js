@@ -8,6 +8,8 @@
  *   2. En los anuncios que NO están en ASISTENTE_ANUNCIOS, después sólo sigue si tocan un botón o
  *      van a apartar su cita. Cualquier otra cosa que escriban es de la Dra. Gaby, y en cuanto ella
  *      escribe en el chat, el robot ya no contesta ahí.
+ *   3. Si preguntan el precio de un tratamiento, se explica de qué depende (sin dar precio), se recuerdan
+ *      los meses sin intereses y se ofrecen dos horarios. Si insisten, el chat es de la Dra. Gaby.
  * No cambia Ajustes: con el asistente en "Apagado" tampoco da la primera respuesta.
  */
 import { formatFechaLarga, hoyDurango, sumarDias } from "@/app/agenda/lib";
@@ -83,6 +85,15 @@ const CON_OFERTA = (id) =>
 
 export const llevaOferta = (d) => d?.tipo === "aprobada" && d.ids?.length > 0 && d.ids.every(CON_OFERTA);
 
+/**
+ * "¿Cuánto cuesta una corona?": en vez de "se cotiza a su medida. ¿Le agendo?" va la explicación
+ * (precio_explicado) con las formas de pago. `yaVaPagos`: el mensaje ya trae los meses sin intereses.
+ */
+export function explicarPrecio(texto, textos, yaVaPagos = false) {
+  const nuevo = [textos.precio_explicado, yaVaPagos || texto.includes(sinPregunta(textos.pagos)) ? "" : sinPregunta(textos.pagos)].filter(Boolean).join("\n\n");
+  return texto.replace(sinPregunta(textos.precio_tratamiento), () => nuevo);
+}
+
 /** La frase con los dos horarios (respuesta aprobada primera_oferta), o null si no hay lugar. */
 export function textoOferta(horarios, textos) {
   if (!horarios.length || !textos.primera_oferta) return null;
@@ -102,9 +113,12 @@ const TITULOS_MENU = new Set(
 const DE_CITA = /\b(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|agendar?|ag[eé]nd\w+|apart[ae]\w*)\b|\b\d{1,2}:\d{2}\b|\ba las? \d/i;
 const ACEPTA = /^(s[ií]|claro|ok|okay|est[aá] bien|por favor|me interesa|de acuerdo|perfecto)\b/i;
 
+const DE_PRECIO = /(preci|cost|cu[aá]nto|presupuesto|cotiz|m[aá]s o menos|aproximad)/i;
+
 /**
  * En un anuncio que lleva la Dra. Gaby, ¿le toca al robot contestar esto? `mensajes` = el chat del más
- * viejo al más nuevo. Sí: nadie le ha contestado, tocó un botón, o está apartando su cita con el robot.
+ * viejo al más nuevo. Sí: nadie le ha contestado, tocó un botón, o está apartando su cita con el robot o es la
+ * primera vez que pregunta un precio (si insiste, es de la Dra. Gaby).
  */
 export function leTocaAlRobot(mensajes) {
   const salidas = mensajes.filter((m) => m.direccion === "salida");
@@ -115,6 +129,10 @@ export function leTocaAlRobot(mensajes) {
   const nuevos = mensajes.slice(mensajes.lastIndexOf(ultima) + 1).filter((m) => m.direccion === "entrada");
   if (/su nombre/i.test(ultima.texto || "") && nuevos.some((m) => m.tipo === "text" || !m.tipo)) return true;
   const pregunto = /¿Le (aparto|agendo)/i.test(ultima.texto || "");
+  const yaPregunto = mensajes
+    .slice(0, mensajes.lastIndexOf(ultima))
+    .some((m) => m.direccion === "entrada" && DE_PRECIO.test(m.texto || "") && !TITULOS_MENU.has(String(m.texto).trim().toLowerCase()));
+  if (!yaPregunto && nuevos.some((m) => DE_PRECIO.test(m.texto || ""))) return true;
   return nuevos.some((m) => {
     const t = String(m.texto || "").trim();
     return TITULOS_MENU.has(t.toLowerCase()) || DE_CITA.test(t) || esSoloCortesia(t) || (pregunto && t.length <= 40 && ACEPTA.test(t));

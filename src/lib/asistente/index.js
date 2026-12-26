@@ -24,7 +24,7 @@ import { esSoloCortesia, esSoloSaludo } from "./cortesia";
 import { armar, catalogo, costoSinPregunta, elegiblesDe, textosEfectivos } from "./respuestas";
 import { anuncioDe } from "@/lib/anuncios";
 import { modoDe } from "./modo";
-import { dosHorarios, lectorDeLibres, leerHorario, llevaOferta, primeraRespuesta, sinPreguntaFinal, textoOferta, tituloHorario } from "./primera";
+import { dosHorarios, explicarPrecio, lectorDeLibres, leerHorario, llevaOferta, primeraRespuesta, sinPreguntaFinal, textoOferta, tituloHorario } from "./primera";
 import { enviarTexto, mostrarEscribiendo, whatsappConfigurado } from "@/lib/whatsapp";
 import { avisar } from "@/lib/mensajes-servidor";
 import { botonesOferta, botonesPara, enviarConMenu } from "@/lib/menu";
@@ -646,8 +646,8 @@ export function repiteLoMismo(orden, texto, ids = [], textos = {}) {
   if (nuevo.length >= 20 && normal(ultimaAsistente.texto).includes(nuevo)) return true;
   if (!(ids || []).includes("precio_tratamiento")) return false;
   // Ya se le había dicho en esta plática que el tratamiento se cotiza en la valoración
-  const marca = normal(textos.precio_tratamiento).slice(0, 40);
-  return Boolean(marca) && orden.slice(-12).some((m) => m.direccion === "salida" && m.via === "asistente" && normal(m.texto).includes(marca));
+  const marcas = [textos.precio_tratamiento, textos.precio_explicado].map((t) => normal(t).slice(0, 40)).filter(Boolean);
+  return orden.slice(-12).some((m) => m.direccion === "salida" && m.via === "asistente" && marcas.some((x) => normal(m.texto).includes(x)));
 }
 
 /**
@@ -984,9 +984,11 @@ export async function atenderConAsistente(admin, telefono, waId) {
   // con el texto del anuncio: va el saludo general y lo que el modelo contestó.
   const preguntaConcreta = sinContestar.some((m) => /\?|d[oó]nde|ubica|direcci|horario|cu[aá]nto|precio|costo|durango/i.test(String(m.texto || "")));
   const textoAnuncio = anuncio && generico && !preguntaConcreta ? textos[anuncio.respuesta] : null;
-  // Primer mensaje con dos horarios libres (sólo si contesta solo, no tiene cita y pidió información)
+  // Dos horarios libres en el primer mensaje, y también cuando pregunta el precio de un tratamiento
+  // (sólo si contesta solo, no tiene cita y pidió información)
+  const pidePrecio = primeraRespuesta() && modo === "automatico" && !proximas?.length && d.tipo === "aprobada" && d.ids?.includes("precio_tratamiento");
   const horarios =
-    primerContacto && primeraRespuesta() && modo === "automatico" && !proximas?.length && llevaOferta(d)
+    (primerContacto || pidePrecio) && primeraRespuesta() && modo === "automatico" && !proximas?.length && llevaOferta(d)
       ? await dosHorarios(lectorDeLibres(disponibilidad, admin)).catch(() => [])
       : [];
   const oferta = textoOferta(horarios, textos);
@@ -1004,14 +1006,20 @@ export async function atenderConAsistente(admin, telefono, waId) {
     // El costo va con las formas de pago y sin su "¿Le agendo?": la pregunta la hace la
     // respuesta de abajo (una sola pregunta por mensaje)
     const precio = decirPrecio ? costoSinPregunta(textos) : null;
+    if (pidePrecio) texto = explicarPrecio(texto, textos, Boolean(precio));
     if (oferta) {
       // Una sola pregunta, la de los horarios. WhatsApp corta a 1,024 letras: si no cabe, se quita la información
       const info = generico && !textoAnuncio && !preguntaConcreta ? sinPreguntaFinal(textos.anuncio_a1) : d.ids.every((id) => id === "invitar_valoracion") ? "" : sinPreguntaFinal(texto);
       const junto = (...partes) => partes.filter(Boolean).join("\n\n");
-      texto = junto(textos.presentacion, precio, info, oferta);
+      // Si preguntó el precio de un tratamiento, primero se le contesta eso y luego el costo de la valoración
+      texto = pidePrecio ? junto(textos.presentacion, info, precio, oferta) : junto(textos.presentacion, precio, info, oferta);
       if (texto.length > 1000 && precio) texto = generico ? junto(textos.presentacion, precio, oferta) : junto(textos.presentacion, info, oferta);
       if (texto.length > 1000) texto = junto(textos.presentacion, oferta);
     } else texto = [textos.presentacion, precio, texto].filter(Boolean).join("\n\n");
+  } else if (pidePrecio) {
+    const yaVaPagos = orden.slice(-6).some((m) => m.direccion === "salida" && /meses sin intereses/i.test(m.texto || ""));
+    texto = explicarPrecio(texto, textos, yaVaPagos);
+    if (oferta) texto = `${sinPreguntaFinal(texto)}\n\n${oferta}`;
   }
 
   // "Voy tarde" / "Ya llegué": se le avisa a la Dra. Gaby (sin pasarle el chat), también en modo borrador
@@ -1035,7 +1043,8 @@ export async function atenderConAsistente(admin, telefono, waId) {
 
   if (await ellaLoTomo() && !["humano"].includes(d.tipo)) return registrar(admin, telefono, "omitido", { motivo: "ella tomó el chat", decision: d });
   // 3 botones a la vista (menú, horas para agendar, ¿entre semana o sábado?, ¿cómo nos conoció?)
-  const yaDijoPrecio = /\$\s?500/.test(texto);
+  // (con horarios: si el costo ya se le dijo antes en el chat, tampoco hace falta el botón)
+  const yaDijoPrecio = /\$\s?500/.test(texto) || (Boolean(oferta) && orden.some((m) => m.direccion === "salida" && /\$\s?500/.test(m.texto || "")));
   const botones = d.tipo === "humano" ? null : oferta ? botonesOferta(horarios.map((h) => tituloHorario(h.fecha, h.hora)), yaDijoPrecio) : botonesPara(d, primerContacto, yaDijoPrecio);
   let envio;
   let guardado = texto;

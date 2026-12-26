@@ -34,6 +34,8 @@ export const RESPUESTAS = {
   // ── Precios (nunca de tratamientos) ──
   precio_tratamiento:
     "Cada tratamiento se cotiza a su medida. En su valoración sale con su presupuesto exacto. ¿Le agendo?",
+  precio_explicado:
+    "El costo del tratamiento depende de cuántas piezas necesita, del material y de cómo están sus dientes y encías. Por eso el Dr. Felipe primero lo revisa, y en su valoración le da su presupuesto exacto.",
   precio_valoracion:
     "La valoración cuesta *$500* y se le toma a cuenta si ese día deja el anticipo de su tratamiento. ¿Le agendo?",
   valoracion_que_es:
@@ -152,6 +154,7 @@ export const SECCIONES = [
   ]],
   ["Precios y valoración", [
     ["precio_tratamiento", "¿Cuánto cuesta un tratamiento? (nunca se da precio)"],
+    ["precio_explicado", "Precio de un tratamiento, cuando también se le ofrecen dos horarios (sin dar precio)"],
     ["precio_valoracion", "¿Cuánto cuesta la valoración?"], ["valoracion_que_es", "¿Qué hacen en la valoración?"],
     ["que_llevar", "¿Qué llevo a la valoración?"], ["duele", "¿Duele?"], ["cuanto_tarda", "¿Cuánto tarda? / ¿En cuánto me lo entregan? (nunca se promete un plazo)"],
   ]],
@@ -265,7 +268,7 @@ export function armar(idsElegidos, variables = {}, textos = ORIGINALES) {
 /** Respuestas que manda SÓLO el sistema (al pasar el caso): el modelo no las puede elegir. */
 export const SOLO_SISTEMA = new Set([
   "pasar_dra_gaby", "pasar_urgencia", "pasar_dra_gaby_cerrado", "urgencia_cerrado",
-  "anuncio_a1", "anuncio_a2", "anuncio_a3", "anuncio_a4", "primera_oferta",
+  "anuncio_a1", "anuncio_a2", "anuncio_a3", "anuncio_a4", "primera_oferta", "precio_explicado",
 ]);
 
 /** Ids que el modelo sí puede elegir con enviar_respuestas_aprobadas. */
