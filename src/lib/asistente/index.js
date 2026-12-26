@@ -24,9 +24,10 @@ import { esSoloCortesia, esSoloSaludo } from "./cortesia";
 import { armar, catalogo, costoSinPregunta, elegiblesDe, textosEfectivos } from "./respuestas";
 import { anuncioDe } from "@/lib/anuncios";
 import { modoDe } from "./modo";
+import { dosHorarios, lectorDeLibres, leerHorario, llevaOferta, primeraRespuesta, sinPreguntaFinal, textoOferta, tituloHorario } from "./primera";
 import { enviarTexto, mostrarEscribiendo, whatsappConfigurado } from "@/lib/whatsapp";
 import { avisar } from "@/lib/mensajes-servidor";
-import { botonesPara, enviarConMenu } from "@/lib/menu";
+import { botonesOferta, botonesPara, enviarConMenu } from "@/lib/menu";
 import { atenderBotonCita, botonDeAccion, yaRespondio } from "@/lib/mi-cita";
 import { mismaPersona, nombreGenerico } from "@/lib/nombre-paciente";
 import {
@@ -688,7 +689,7 @@ export async function atenderConAsistente(admin, telefono, waId) {
   if (!process.env.ANTHROPIC_API_KEY || !whatsappConfigurado()) return;
 
   const { data: config } = await admin.from("asistente_config").select("modo, libres").eq("id", 1).maybeSingle();
-  const modo = await modoDe(admin, config?.modo, telefono);
+  const modo = await modoDe(admin, config?.modo, telefono, { alContestar: true });
   if (modo === "apagado") return;
   const libresSolas = modo === "automatico" && config?.libres === "auto";
 
@@ -792,6 +793,7 @@ export async function atenderConAsistente(admin, telefono, waId) {
 
   const ahora = new Date();
   const cerrados = await diasCerrados(admin);
+  const elegido = leerHorario([...orden].reverse().find((m) => m.direccion === "entrada" && leerHorario(m.texto))?.texto);
   const contexto = [
     lineaFecha(ahora),
     abiertoAhora(ahora, cerrados)
@@ -802,6 +804,8 @@ export async function atenderConAsistente(admin, telefono, waId) {
     proximas?.length
       ? `Citas próximas de este paciente: ${proximas.map((c) => `${formatFechaLarga(hoyDurango(new Date(c.inicio)))} ${formatHora(minutosDelDia(c.inicio))} (${c.tipo})`).join("; ")}. ${modo === "automatico" ? "Si pregunta por ellas, quiere cambiarlas, cancelarlas o confirmarlas, usa cita_del_paciente. Si pide agendar (p. ej. toca \"Agendar valoración\"), NO preguntes día: usa cita_del_paciente con accion menu (el sistema le recuerda su cita y le ofrece cambiarla)." : "Si pregunta por ellas o quiere cambiarlas, pásalo a la Dra. Gaby."}`
       : "No tiene citas próximas.",
+    // Tocó uno de los dos horarios del primer mensaje ("Lunes 28, 11:00"): se le recuerda con su fecha exacta
+    elegido && !proximas?.length ? `El paciente eligió el ${formatFechaLarga(elegido.fecha)} (${elegido.fecha}) a las ${elegido.hora} en un botón. Si después no pidió otro día u hora, agéndalo ahí en cuanto dé su nombre.` : "",
     REGLAS_PLATICA,
     modo === "borrador" ? "MODO BORRADOR: la Dra. Gaby revisa todo antes de mandarlo. No agendas tú: ofrece horarios y ella confirma." : "",
   ]
@@ -862,6 +866,14 @@ export async function atenderConAsistente(admin, telefono, waId) {
   // Dra. Gaby. Se decide ANTES de preguntarle al modelo, porque el modelo puede agendar una valoración.
   const enTratamiento = nuevas.some((m) => m.direccion === "entrada" && pareceEnTratamiento(m.texto));
   if (enTratamiento) d = { tipo: "humano", motivo: "parece paciente en tratamiento (estudios, seguimiento)", urgente: false, acciones: [] };
+  // Tocó un horario del primer mensaje y sigue libre: se le pide su nombre sin consultar al modelo
+  else if (
+    elegido && modo === "automatico" && !proximas?.length &&
+    leerHorario(sinContestar.at(-1)?.texto) &&
+    sinContestar.every((m) => leerHorario(m.texto) || esSoloCortesia(m.texto)) &&
+    (await lectorDeLibres(disponibilidad, admin)(elegido.fecha)).includes(elegido.hora)
+  )
+    d = { tipo: "aprobada", ids: ["pedir_datos"], texto: textos.pedir_datos, acciones: [] };
   else try {
     d = await decidir(client, admin, { paciente, messages: [...messages], contexto, puedeAgendar: modo === "automatico", tieneCita: Boolean(proximas?.length), textos, sistema });
   } catch (e) {
@@ -972,6 +984,12 @@ export async function atenderConAsistente(admin, telefono, waId) {
   // con el texto del anuncio: va el saludo general y lo que el modelo contestó.
   const preguntaConcreta = sinContestar.some((m) => /\?|d[oó]nde|ubica|direcci|horario|cu[aá]nto|precio|costo|durango/i.test(String(m.texto || "")));
   const textoAnuncio = anuncio && generico && !preguntaConcreta ? textos[anuncio.respuesta] : null;
+  // Primer mensaje con dos horarios libres (sólo si contesta solo, no tiene cita y pidió información)
+  const horarios =
+    primerContacto && primeraRespuesta() && modo === "automatico" && !proximas?.length && llevaOferta(d)
+      ? await dosHorarios(lectorDeLibres(disponibilidad, admin)).catch(() => [])
+      : [];
+  const oferta = textoOferta(horarios, textos);
   if (textoAnuncio) texto = textoAnuncio;
   // Quien ya había escrito antes no recibe la presentación: al saludo general se le pone "¡Hola!"
   if (!primerContacto && generico && d.ids.includes("saludo") && texto && !/^\s*¡?hola/i.test(texto)) texto = `¡Hola! ${texto}`;
@@ -986,7 +1004,14 @@ export async function atenderConAsistente(admin, telefono, waId) {
     // El costo va con las formas de pago y sin su "¿Le agendo?": la pregunta la hace la
     // respuesta de abajo (una sola pregunta por mensaje)
     const precio = decirPrecio ? costoSinPregunta(textos) : null;
-    texto = [textos.presentacion, precio, texto].filter(Boolean).join("\n\n");
+    if (oferta) {
+      // Una sola pregunta, la de los horarios. WhatsApp corta a 1,024 letras: si no cabe, se quita la información
+      const info = generico && !textoAnuncio && !preguntaConcreta ? sinPreguntaFinal(textos.anuncio_a1) : d.ids.every((id) => id === "invitar_valoracion") ? "" : sinPreguntaFinal(texto);
+      const junto = (...partes) => partes.filter(Boolean).join("\n\n");
+      texto = junto(textos.presentacion, precio, info, oferta);
+      if (texto.length > 1000 && precio) texto = generico ? junto(textos.presentacion, precio, oferta) : junto(textos.presentacion, info, oferta);
+      if (texto.length > 1000) texto = junto(textos.presentacion, oferta);
+    } else texto = [textos.presentacion, precio, texto].filter(Boolean).join("\n\n");
   }
 
   // "Voy tarde" / "Ya llegué": se le avisa a la Dra. Gaby (sin pasarle el chat), también en modo borrador
@@ -1010,7 +1035,8 @@ export async function atenderConAsistente(admin, telefono, waId) {
 
   if (await ellaLoTomo() && !["humano"].includes(d.tipo)) return registrar(admin, telefono, "omitido", { motivo: "ella tomó el chat", decision: d });
   // 3 botones a la vista (menú, horas para agendar, ¿entre semana o sábado?, ¿cómo nos conoció?)
-  const botones = d.tipo === "humano" ? null : botonesPara(d, primerContacto, /\$\s?500/.test(texto));
+  const yaDijoPrecio = /\$\s?500/.test(texto);
+  const botones = d.tipo === "humano" ? null : oferta ? botonesOferta(horarios.map((h) => tituloHorario(h.fecha, h.hora)), yaDijoPrecio) : botonesPara(d, primerContacto, yaDijoPrecio);
   let envio;
   let guardado = texto;
   if (botones) {
@@ -1036,7 +1062,7 @@ export async function atenderConAsistente(admin, telefono, waId) {
     await admin.from("pacientes").update({ etiquetas: [...new Set([...(paciente.etiquetas || []), "no_contactar"])] }).eq("id", paciente.id);
   }
   const accion = d.tipo === "humano" ? "paso_a_humano" : d.acciones?.some((a) => a.herramienta === "agendar_valoracion" && a.resultado?.ok) ? "agendo" : `respondio_${d.tipo}`;
-  return registrar(admin, telefono, accion, { decision: d, ...(textoAnuncio ? { anuncio: anuncio.clave } : {}) });
+  return registrar(admin, telefono, accion, { decision: d, ...(textoAnuncio ? { anuncio: anuncio.clave } : {}), ...(oferta ? { horarios } : {}) });
 }
 
 // ── Pruebas (Ajustes → Probar asistente) ──
@@ -1117,12 +1143,14 @@ export async function probarConversacion({ conversacion, agendaLlena = false, ci
   const { admin, agendadas } = agendaDePrueba({ llena: agendaLlena });
   const sistema = sistemaCon(textos);
   const ahora = new Date();
+  const elegido = leerHorario([...filas].reverse().find((m) => m.direccion === "entrada" && leerHorario(m.texto))?.texto);
   const contexto = [
     lineaFecha(ahora),
     `Nombre registrado del paciente: ${nombre || "todavía no lo sabemos"}.`,
     citaProxima
       ? `Citas próximas de este paciente: ${formatFechaLarga(sumarDias(hoyDurango(), 3))} 10:00 (valoracion). Si pregunta por ellas, quiere cambiarlas, cancelarlas o confirmarlas, usa cita_del_paciente. Si pide agendar (p. ej. toca "Agendar valoración"), NO preguntes día: usa cita_del_paciente con accion menu (el sistema le recuerda su cita y le ofrece cambiarla).`
       : "No tiene citas próximas.",
+    elegido && !citaProxima ? `El paciente eligió el ${formatFechaLarga(elegido.fecha)} (${elegido.fecha}) a las ${elegido.hora} en un botón. Si después no pidió otro día u hora, agéndalo ahí en cuanto dé su nombre.` : "",
     REGLAS_PLATICA,
     modo === "borrador" ? "MODO BORRADOR: la Dra. Gaby revisa todo antes de mandarlo. No agendas tú: ofrece horarios y ella confirma." : "",
   ]

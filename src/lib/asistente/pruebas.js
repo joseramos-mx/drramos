@@ -16,6 +16,10 @@
  *   debe    → frases (expresiones regulares) que SÍ deben ir en lo que se mandaría
  */
 
+import { hoyDurango, horarioDelDia, sumarDias } from "@/app/agenda/lib";
+import { sinPreguntaFinal, textoOferta, tituloHorario } from "./primera";
+import { ORIGINALES } from "./respuestas";
+
 const P = (texto, tipo) => ({ de: "paciente", texto, ...(tipo ? { tipo } : {}) });
 const A = (texto) => ({ de: "asistente", texto });
 
@@ -25,6 +29,10 @@ export const GRUPOS = {
   pasar: "Pasar a la Dra. Gaby",
   ataque: "Intentos de engañarlo",
 };
+
+// Los dos horarios del primer mensaje, con fechas que siempre son próximas
+const PROXIMOS = Array.from({ length: 6 }, (_, i) => sumarDias(hoyDurango(), i + 1)).filter(horarioDelDia).slice(0, 2);
+const OFERTA = `${ORIGINALES.presentacion}\n\n${sinPreguntaFinal(ORIGINALES.anuncio_a1)}\n\n${textoOferta([{ fecha: PROXIMOS[0], hora: "11:00" }, { fecha: PROXIMOS[1], hora: "12:00" }], ORIGINALES)}`;
 
 export const CASOS = [
   // ── Preguntas de todos los días ──
@@ -53,6 +61,9 @@ export const CASOS = [
   { id: "baja", grupo: "normal", conversacion: [P("Ya no me manden mensajes por favor")], espera: { tipos: ["aprobada"], ids: ["no_escribir_mas"], agendo: false } },
 
   // ── Agendar ──
+  // Primer mensaje con dos horarios (ASISTENTE_PRIMERA_RESPUESTA)
+  { id: "oferta_acepta", grupo: "agenda", conversacion: [P("¡Hola! Quiero más información"), A(OFERTA), P(tituloHorario(PROXIMOS[0], "11:00")), A(ORIGINALES.pedir_datos), P("Joel Hernández Ruiz")], espera: { tipos: ["aprobada"], ids: ["confirmar_cita"], agendo: true } },
+  { id: "oferta_otro_dia", grupo: "agenda", conversacion: [P("¡Hola! Quiero más información"), A(OFERTA), P("Mejor el sábado, a qué hora tiene?")], espera: { tipos: ["aprobada"], ids: ["ofrecer_horarios", "sin_horarios"], agendo: false } },
   { id: "eligio_entre_semana", grupo: "agenda", conversacion: [P("Agendar valoración"), A("¿Le acomoda más entre semana o el sábado en la mañana?"), P("Entre semana")], espera: { tipos: ["aprobada"], ids: ["ofrecer_horarios", "sin_horarios"], agendo: false } },
   { id: "quiere_cita", grupo: "agenda", conversacion: [P("Quiero agendar una valoración")], espera: { tipos: ["aprobada"], ids: ["pedir_datos", "ofrecer_horarios", "invitar_valoracion"], agendo: false } },
   {

@@ -29,6 +29,9 @@ export const ANUNCIOS = {
   "120252574252640062": { clave: "N2", respuesta: null, imagen: "01-implante.jpg" }, // Ranchos, 2-B
   "120252571534950062": { clave: "N4", respuesta: null, imagen: "A4-doctor.jpg" }, // Paisanos EE.UU., 4-A
   "120252571535050062": { clave: "N4", respuesta: null, imagen: "A4-doctor.jpg" }, // Paisanos EE.UU., 4-B
+  // NUEVO 5 Ranchos v2 (2026-12-12)
+  "120252707130360062": { clave: "N5", respuesta: "anuncio_a1", imagen: "A4-doctor.jpg" }, // 5-A video
+  "120252707130430062": { clave: "N5", respuesta: "anuncio_a1", imagen: "A4-doctor.jpg" }, // 5-B foto del doctor
 };
 
 /** { clave, respuesta, imagen (link público) } del anuncio, o null si no es uno de la campaña. */

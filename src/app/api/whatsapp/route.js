@@ -152,7 +152,7 @@ export async function POST(request) {
       const loLlevaElla =
         p?.atiende === "humano" && p.atiende_desde && Date.now() - new Date(p.atiende_desde).getTime() < 8 * 3600 * 1000;
       // Teléfonos de prueba: siempre "Contesta solo". Con ASISTENTE_ANUNCIOS: sólo quien llegó de esos anuncios
-      const modoTel = process.env.ANTHROPIC_API_KEY ? await modoDe(supabase, modo, telefono) : modo;
+      const modoTel = process.env.ANTHROPIC_API_KEY ? await modoDe(supabase, modo, telefono, { alContestar: true }) : modo;
       if (menu && modoTel === "automatico" && !loLlevaElla) {
         after(async () => {
           const admin = supabaseServicio();

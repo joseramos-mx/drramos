@@ -100,6 +100,9 @@ export function contenidoDeOpcion(textos, opcion) {
   return { texto: partes.map((t, i) => (i < partes.length - 1 ? sinPregunta(t) : t)).join("\n\n"), imagen: o.imagen || null };
 }
 
+/** Botones del primer mensaje con horarios: los dos horarios y el costo (o "Más opciones" si ya se dijo). */
+export const botonesOferta = (titulos, yaDijoPrecio) => [...titulos.map((t) => ({ id: `horario|${t}`, titulo: t })), yaDijoPrecio ? MAS : COSTO];
+
 export const BOTON_AGENDAR = AGENDAR;
 export const BOTON_UBICACION = UBICACION;
 
