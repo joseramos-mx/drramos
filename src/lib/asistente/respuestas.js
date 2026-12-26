@@ -34,6 +34,8 @@ export const RESPUESTAS = {
   // ── Precios (nunca de tratamientos) ──
   precio_tratamiento:
     "Cada tratamiento se cotiza a su medida. En su valoración sale con su presupuesto exacto. ¿Le agendo?",
+  precio_explicado:
+    "El costo del tratamiento depende de cuántas piezas necesita, del material y de cómo están sus dientes y encías. Por eso el Dr. Felipe primero lo revisa, y en su valoración le da su presupuesto exacto.",
   precio_valoracion:
     "La valoración cuesta *$500* y se le toma a cuenta si ese día deja el anticipo de su tratamiento. ¿Le agendo?",
   valoracion_que_es:
@@ -78,6 +80,8 @@ export const RESPUESTAS = {
     "Por el momento no atendemos a niños, una disculpa 🙏 Atendemos a partir de los 18 años.",
 
   // ── Agendar ──
+  primera_oferta:
+    "¿Le aparto su valoración? Tenemos lugar el {horarios}. Si prefiere otro día o quiere contarme qué necesita, escríbame 😊",
   invitar_valoracion: "¿Le acomoda más entre semana o el sábado en la mañana?",
   ofrecer_horarios: "Para el {dia} tenemos libre a las {horarios}. ¿Cuál le acomoda?",
   sin_horarios: "Para el {dia} ya no tenemos espacio. ¿Le acomoda otro día?",
@@ -120,6 +124,7 @@ export const PRESENTACION =
 export const VARIABLES = {
   ofrecer_horarios: ["dia", "horarios"],
   sin_horarios: ["dia"],
+  primera_oferta: ["horarios"],
   confirmar_cita: ["dia", "hora"],
   pasar_dra_gaby_cerrado: ["dia"],
   // ── Primer mensaje según el anuncio de Meta que tocó (lo agrega el sistema, ver src/lib/anuncios.js) ──
@@ -149,6 +154,7 @@ export const SECCIONES = [
   ]],
   ["Precios y valoración", [
     ["precio_tratamiento", "¿Cuánto cuesta un tratamiento? (nunca se da precio)"],
+    ["precio_explicado", "Precio de un tratamiento, cuando también se le ofrecen dos horarios (sin dar precio)"],
     ["precio_valoracion", "¿Cuánto cuesta la valoración?"], ["valoracion_que_es", "¿Qué hacen en la valoración?"],
     ["que_llevar", "¿Qué llevo a la valoración?"], ["duele", "¿Duele?"], ["cuanto_tarda", "¿Cuánto tarda? / ¿En cuánto me lo entregan? (nunca se promete un plazo)"],
   ]],
@@ -163,7 +169,7 @@ export const SECCIONES = [
     ["no_ortodoncia", "Brackets / alineadores"], ["no_cirugia_maxilofacial", "Cirugía maxilofacial"], ["no_ninos", "Niños (atendemos desde 18 años)"],
   ]],
   ["Para agendar la valoración", [
-    ["invitar_valoracion", "Invitar a agendar"], ["ofrecer_horarios", "Ofrecer horarios libres"],
+    ["primera_oferta", "Primer mensaje: ofrecer dos horarios ([HORARIOS] = los pone la agenda)"], ["invitar_valoracion", "Invitar a agendar"], ["ofrecer_horarios", "Ofrecer horarios libres"],
     ["sin_horarios", "Ese día ya no hay lugar"], ["pedir_datos", "Pedir el nombre para apartar"], ["pedir_nombre", "Si contestó otra cosa y falta su nombre"],
     ["preguntar_origen", "¿Cómo nos conoció?"], ["confirmar_cita", "Confirmar la cita"],
   ]],
@@ -262,7 +268,7 @@ export function armar(idsElegidos, variables = {}, textos = ORIGINALES) {
 /** Respuestas que manda SÓLO el sistema (al pasar el caso): el modelo no las puede elegir. */
 export const SOLO_SISTEMA = new Set([
   "pasar_dra_gaby", "pasar_urgencia", "pasar_dra_gaby_cerrado", "urgencia_cerrado",
-  "anuncio_a1", "anuncio_a2", "anuncio_a3", "anuncio_a4",
+  "anuncio_a1", "anuncio_a2", "anuncio_a3", "anuncio_a4", "primera_oferta", "precio_explicado",
 ]);
 
 /** Ids que el modelo sí puede elegir con enviar_respuestas_aprobadas. */

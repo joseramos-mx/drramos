@@ -1,5 +1,6 @@
 import { ANUNCIOS } from "@/lib/anuncios";
 import { normalizarTelefono } from "@/lib/telefono";
+import { leTocaAlRobot, primeraRespuesta } from "./primera";
 
 /**
  * Teléfonos de prueba (variable ASISTENTE_TELEFONOS_PRUEBA, separados por coma,
@@ -39,8 +40,11 @@ const elegido = (id) => ELEGIDOS.includes(String(id)) || ELEGIDOS.includes(ANUNC
  * Modo para este teléfono tomando en cuenta de qué anuncio llegó. Si tocó varios anuncios, TODOS
  * deben ser elegidos: quien también tocó uno que no lo es, es de la Dra. Gaby. Si la base falla, no
  * contesta el robot.
+ *
+ * `alContestar` (al recibir un mensaje): con ASISTENTE_PRIMERA_RESPUESTA=1, a quien llegó de un anuncio
+ * que no es del robot éste le da la primera respuesta y le aparta la cita (ver primera.js).
  */
-export async function modoDe(db, modoGeneral, telefono) {
+export async function modoDe(db, modoGeneral, telefono, { alContestar = false } = {}) {
   const modo = modoPara(modoGeneral, telefono);
   if (modo === "apagado" || !ELEGIDOS.length || esTelefonoDePrueba(telefono)) return modo;
   const [fichas, toques] = await Promise.all([
@@ -53,5 +57,15 @@ export async function modoDe(db, modoGeneral, telefono) {
     ...(fichas.data || []).map((f) => f.anuncio_id),
     ...(toques.data || []).filter((t) => t.referencia?.source_type === "ad" && t.referencia.source_id).map((t) => t.referencia.source_id),
   ];
-  return ids.length && ids.every(elegido) ? modo : "apagado";
+  if (!ids.length) return "apagado";
+  if (ids.every(elegido)) return modo;
+  if (!alContestar || modo !== "automatico" || !primeraRespuesta()) return "apagado";
+  const chat = await db
+    .from("whatsapp_mensajes")
+    .select("direccion, via, tipo, texto")
+    .eq("telefono", telefono)
+    .order("enviado_en", { ascending: false })
+    .limit(200);
+  if (chat.error) return "apagado";
+  return leTocaAlRobot((chat.data || []).reverse()) ? modo : "apagado";
 }
